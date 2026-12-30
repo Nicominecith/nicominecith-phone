@@ -22,6 +22,8 @@ class AppScreen extends Screen implements Ui {
     private int items = 64;
     private boolean lamp;
     private Gallery gallery;
+    private boolean wasOver;
+    private int lastScore;
     private final MiniMap map = new MiniMap();
     private static final Map<String, Long> DOWNLOADS = new HashMap<>();
 
@@ -85,8 +87,14 @@ class AppScreen extends Screen implements Ui {
 
     private void openApp(String name) {
         infoApp = "";
+        if (name.equals("Hugo SMP") && !Hugo.onServer()) {
+            notice = "Nur auf Hugo SMP";
+            noticeUntil = System.currentTimeMillis() + 3000;
+            return;
+        }
         int gameId = Arrays.asList(Games.NAMES).indexOf(name);
         game = gameId >= 0 ? new Games(gameId) : null;
+        wasOver = false; lastScore = 0;
         if (name.equals("Galerie")) gallery = new Gallery(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("screenshots"));
         if (name.equals("Musik")) Music.scan(store.dir.resolve("music"));
         switch (name) {
@@ -114,7 +122,13 @@ class AppScreen extends Screen implements Ui {
             confirmDelete = false;
             longPressOpened = true;
         }
-        if (game != null) game.tick();
+        if (game != null) {
+            game.tick();
+            if (game.over && !wasOver) Sounds.back(store);
+            else if (game.score > lastScore + 1 || (game.id != 10 && game.score > lastScore)) Sounds.unlock(store);
+            else if (game.moved) Sounds.tap(store);
+            game.moved = false; wasOver = game.over; lastScore = game.score;
+        }
         for (var it = DOWNLOADS.entrySet().iterator(); it.hasNext(); ) {
             var d = it.next();
             if (System.currentTimeMillis() - d.getValue() >= 5000) {
@@ -153,7 +167,16 @@ class AppScreen extends Screen implements Ui {
         rect(w - 5, -7, 1, 4, 0x88FFFFFF);
         rect(w - 19, -7, 11, 4, 0xFF4CD964);
         if (locked) lockScreen();
-        else if (game != null) game.draw(this);
+        else if (game != null) {
+            game.draw(this);
+            String key = "best." + game.id;
+            int best = store.get(key).matches("\\d+") ? Integer.parseInt(store.get(key)) : 0;
+            // Nur Spiele, bei denen mehr Punkte besser sind
+            boolean ranked = game.id == 0 || game.id == 1 || game.id == 4 || game.id == 6 || game.id == 10;
+            if (ranked && game.over && game.score > best) store.set(key, String.valueOf(game.score));
+            if (ranked) text("Best " + Math.max(best, game.score), 76, 13, 0xFFFFD60A);
+            if (game.over) { round(30, 86, 92, 18, 0xE0000000); text("Spiel vorbei", 76, 91, 0xFFFFFFFF); }
+        }
         else if (app.isEmpty()) home();
         else app();
         if (System.currentTimeMillis() < noticeUntil) {
@@ -284,6 +307,8 @@ class AppScreen extends Screen implements Ui {
         all.removeAll(List.of(DOCK));
         for (String s : EXTRA) if (installed(s)) all.add(s);
         for (String s : Games.NAMES) if (installed(s)) all.add(s);
+        all.add(0, "Hugo SMP");
+        all.addAll(Extras.NAMES);
         if (store.get("home.sort").equals("true")) all.sort(String.CASE_INSENSITIVE_ORDER);
         boolean wide = wideHome();
         if (wide) all.addAll(0, List.of(DOCK));
@@ -568,7 +593,7 @@ class AppScreen extends Screen implements Ui {
                     });
                 }
             }
-            default -> { }
+            default -> Extras.draw(app, this, store);
         }
     }
 
@@ -722,10 +747,23 @@ class AppScreen extends Screen implements Ui {
     }
 
     @Override
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        String k = Character.toString(event.codepoint()).replace(",", ".");
+        if (app.equals("Rechner") && "0123456789+-*/().".contains(k)) { calc(k); return true; }
+        return super.charTyped(event);
+    }
+
+    @Override
     public boolean keyPressed(KeyEvent event) {
         if (game != null) {
-            int d = event.isUp() ? 0 : event.isRight() ? 1 : event.isDown() ? 2 : event.isLeft() ? 3 : -1;
+            int k = event.key();
+            if (k == 32 && game.id == 10) { game.drop(); return true; }
+            int d = event.isUp() || k == 87 ? 0 : event.isRight() || k == 68 ? 1 : event.isDown() || k == 83 ? 2 : event.isLeft() || k == 65 ? 3 : -1;
             if (d >= 0) { game.move(d); return true; }
+        }
+        if (app.equals("Rechner")) {
+            if (event.isConfirmation()) { calc("="); return true; }
+            if (event.key() == 259) { calc("<"); return true; }
         }
         if (Controls.rotate.matches(event)) {
             store.set("phone.orientation", landscape() ? "portrait" : "landscape");

@@ -382,7 +382,9 @@ class PhoneScreen extends Screen {
             open(Page.TWITCH);
             return;
         }
-        minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, "https://www.twitch.tv/" + channel + suffix));
+        minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, suffix.isEmpty()
+            ? "https://player.twitch.tv/?channel=" + channel + "&parent=twitch.tv&muted=false"
+            : "https://m.twitch.tv/" + channel + suffix));
     }
 
     private void runOnClient(Runnable action) {

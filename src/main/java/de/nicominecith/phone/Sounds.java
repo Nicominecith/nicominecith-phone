@@ -1,6 +1,7 @@
 package de.nicominecith.phone;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -17,8 +18,10 @@ final class Sounds {
     static void installed(Store s) { play(s, SoundEvents.PLAYER_LEVELUP, 1.6F, 0.5F); }
     static void send(Store s) { play(s, SoundEvents.BOOK_PAGE_TURN, 1.3F, 0.7F); }
 
-    private static void play(Store s, SoundEvent sound, float pitch, float volume) {
+    private static void play(Store s, Object sound, float pitch, float volume) {
         if (s.get("sounds").equals("false")) return;
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+        // Je nach Version ist ein Ton direkt ein SoundEvent oder ein Holder
+        SoundEvent event = sound instanceof Holder<?> h ? (SoundEvent) h.value() : (SoundEvent) sound;
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(event), pitch, volume));
     }
 }

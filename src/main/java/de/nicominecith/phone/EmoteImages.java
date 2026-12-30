@@ -57,11 +57,11 @@ final class EmoteImages {
     }
 
     static void draw(GuiGraphicsExtractor g, Picture p, int x, int y) {
-        for (int row = 0; row < H; row++)
+        for (int row = 0; row < H; row += 2)
             for (int col = 0, end; col < p.width(); col = end) {
                 int color = p.pixels()[row * p.width() + col];
-                for (end = col + 1; end < p.width() && p.pixels()[row * p.width() + end] == color; end++) { }
-                if ((color >>> 24) > 100) g.fill(x + col, y + row, x + end, y + row + 1, color | 0xFF000000);
+                for (end = col + 2; end < p.width() && p.pixels()[row * p.width() + end] == color; end += 2) { }
+                if ((color >>> 24) > 100) g.fill(x + col, y + row, x + Math.min(end, p.width()), y + row + 2, color | 0xFF000000);
             }
     }
 }

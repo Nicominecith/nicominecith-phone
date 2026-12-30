@@ -35,6 +35,8 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = re.sub(r'public void extractRenderState\(GuiGraphicsExtractor (\w+)\)',
                    rf'public void {name}({g} \1, int mouseX, int mouseY, float delta)', s)
         s = re.sub(r'super\.extractRenderState\((\w+)\)', rf'super.{name}(\1, mouseX, mouseY, delta)', s)
+    if v < (26, 4):
+        s = s.replace('forUI(Holder.direct(event),', 'forUI(event,')
     if v < (26, 3):
         s = s.replace('com.mojang.blaze3d.Blaze3D', 'net.minecraft.util.Util').replace('Blaze3D.openUri(', 'Util.getPlatform().openUri(')
     if v < (26, 4):
@@ -89,7 +91,7 @@ mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
 repositories {{ maven {{ url = 'https://maven.dimaskama.net/releases' }}; mavenCentral() }}
-version = '1.14.0+{mc}'
+version = '1.17.0+{mc}'
 dependencies {{
     implementation 'javazoom:jlayer:1.0.1'
     include 'javazoom:jlayer:1.0.1'

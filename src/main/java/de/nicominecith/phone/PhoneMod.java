@@ -20,6 +20,11 @@ public class PhoneMod implements ClientModInitializer {
         Controls.rotate = rotate;
         var data = new Store(FabricLoader.getInstance().getConfigDir());
         AutoUpdater.check(data);
+        HugoTools.register(data);
+        // Nur Servermeldungen, damit niemand per Chat eine Zahlung vortäuschen kann
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) Hugo.onMessage(data, message.getString());
+        });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, chatType, time) -> {
             if (sender == null || message == null) return;
             PhoneNotifications.add(sender.name(), message.getString());
@@ -28,6 +33,8 @@ public class PhoneMod implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Alarm.tick(data);
+            Extras.tick(mc);
+            Hugo.tick(data);
             PhoneScreen.tickPhoto(mc);
             while (open.consumeClick()) if (!PhoneScreen.snap()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {

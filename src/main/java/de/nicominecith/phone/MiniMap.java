@@ -17,7 +17,19 @@ final class MiniMap {
     private long updated;
     int zoom = 1;
 
+    private static long checked;
+    private static boolean cached;
+
+    /** Nur jede Sekunde prüfen statt in jedem Bild die Datei zu lesen. */
     static boolean allowed(Store store) {
+        if (System.currentTimeMillis() - checked > 1000) {
+            cached = check(store);
+            checked = System.currentTimeMillis();
+        }
+        return cached;
+    }
+
+    private static boolean check(Store store) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.hasSingleplayerServer()) return true;
         var server = mc.getCurrentServer();

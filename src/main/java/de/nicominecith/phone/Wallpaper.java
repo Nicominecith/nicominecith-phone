@@ -8,7 +8,7 @@ import javax.imageio.ImageIO;
 final class Wallpaper {
     private static final int[][] COLORS = {
         {0x1E3C72, 0x2A5298}, {0x42275A, 0x734B6D}, {0x134E5E, 0x71B280}, {0x232526, 0x414345}};
-    private static final int W = 76, H = 124;
+    private static final int W = 38, H = 62;
     private static String loaded = "";
     private static int[] pixels;
 
@@ -50,7 +50,7 @@ final class Wallpaper {
             int[] out = new int[W * H];
             for (int i = 0; i < out.length; i++) {
                 int rgb = img.getRGB((img.getWidth() - cw) / 2 + i % W * cw / W, (img.getHeight() - ch) / 2 + i / W * ch / H);
-                out[i] = 0xFF000000 | (rgb >> 1 & 0x7F7F7F) + (rgb >> 2 & 0x3F3F3F);
+                out[i] = 0xFF000000 | (rgb >> 1 & 0x7F7F7F) + (rgb >> 2 & 0x3F3F3F) & 0xFFF0F0F0;
             }
             pixels = out;
         } catch (Exception e) {

@@ -13,6 +13,9 @@ final class Games {
     final Random r = new Random();
     int id, score, t, px, dir, food, guess, lo, hi, first, second, pieceX, pieceY, piece, pieceRotation;
     boolean over;
+    int next = -1, lines;
+    boolean moved;
+    int moveDir = 1;
     int[] c = new int[200];
     boolean[] open = new boolean[25];
     final List<int[]> objs = new ArrayList<>();
@@ -21,7 +24,7 @@ final class Games {
     Games(int id) { this.id = id; reset(); }
 
     void reset() {
-        score = t = 0; over = false; first = second = -1; px = 1; dir = 1; lo = 1; hi = 100; guess = 50;
+        score = t = lines = 0; next = -1; over = false; first = second = -1; px = 1; dir = 1; lo = 1; hi = 100; guess = 50; moveDir = 1;
         Arrays.fill(c, 0); Arrays.fill(open, false); objs.clear(); snake.clear();
         if (id == 1) { snake.add(55); food = 22; }
         if (id == 3) {
@@ -50,7 +53,8 @@ final class Games {
             }
             if (objs.removeIf(o -> o[1] > 165)) score++;
         }
-        if (id == 1 && t % 4 == 0) {
+        if (id == 1 && t % Math.max(2, 5 - score / 5) == 0) {
+            moveDir = dir;
             int h = snake.peekFirst(), x = h % 10 + new int[]{0, 1, 0, -1}[dir], y = h / 10 + new int[]{-1, 0, 1, 0}[dir];
             int n = y * 10 + x;
             if (x < 0 || x > 9 || y < 0 || y > 9 || snake.contains(n)) { over = true; return; }
@@ -61,7 +65,7 @@ final class Games {
         if (id == 3 && second >= 0 && t > guess) { open[first] = open[second] = false; first = second = -1; }
         if (id == 6 && t % 18 == 0) food = r.nextInt(9);
         if (id == 6 && t > 600) over = true;
-        if (id == 10 && t % 15 == 0 && !over) {
+        if (id == 10 && t % Math.max(3, 15 - lines / 5) == 0 && !over) {
             if (blocked(pieceX, pieceY + 1, pieceRotation)) lockPiece();
             else pieceY++;
         }
@@ -71,14 +75,22 @@ final class Games {
     void move(int d) {
         if (id == 0 && d == 3) px = Math.max(0, px - 1);
         if (id == 0 && d == 1) px = Math.min(2, px + 1);
-        if (id == 1 && (d + 2) % 4 != dir) dir = d;
+        if (id == 1 && (d + 2) % 4 != moveDir) dir = d;
         if (id == 4) slide(d);
         if (id == 10) {
-            if (d == 1 && !blocked(pieceX + 1, pieceY, pieceRotation)) pieceX++;
-            if (d == 3 && !blocked(pieceX - 1, pieceY, pieceRotation)) pieceX--;
-            if (d == 0 && !blocked(pieceX, pieceY, (pieceRotation + 1) % 4)) pieceRotation = (pieceRotation + 1) % 4;
-            if (d == 2) { while (!blocked(pieceX, pieceY + 1, pieceRotation)) pieceY++; lockPiece(); }
+            if (over) return;
+            if (d == 1 && !blocked(pieceX + 1, pieceY, pieceRotation)) { pieceX++; moved = true; }
+            if (d == 3 && !blocked(pieceX - 1, pieceY, pieceRotation)) { pieceX--; moved = true; }
+            if (d == 0) for (int kick : new int[]{0, -1, 1, -2, 2}) // auch direkt an der Wand drehen
+                if (!blocked(pieceX + kick, pieceY, (pieceRotation + 1) % 4)) { pieceX += kick; pieceRotation = (pieceRotation + 1) % 4; moved = true; break; }
+            if (d == 2 && !blocked(pieceX, pieceY + 1, pieceRotation)) { pieceY++; score++; t = 1; }
         }
+    }
+
+    void drop() {
+        if (id != 10 || over) return;
+        while (!blocked(pieceX, pieceY + 1, pieceRotation)) pieceY++;
+        lockPiece(); moved = true;
     }
 
     private int[] pieceCell(int n, int rotation) {
@@ -97,7 +109,7 @@ final class Games {
     }
 
     private void newPiece() {
-        piece = r.nextInt(TETRIS_SHAPES.length); pieceX = 3; pieceY = 0; pieceRotation = 0;
+        piece = next < 0 ? r.nextInt(TETRIS_SHAPES.length) : next; next = r.nextInt(TETRIS_SHAPES.length); pieceX = 3; pieceY = 0; pieceRotation = 0;
         if (blocked(pieceX, pieceY, pieceRotation)) over = true;
     }
 
@@ -111,7 +123,7 @@ final class Games {
             for (int col = 0; col < 10; col++) if (c[row * 10 + col] == 0) { full = false; break; }
             if (full) {
                 for (int y = row; y > 0; y--) System.arraycopy(c, (y - 1) * 10, c, y * 10, 10);
-                Arrays.fill(c, 0, 10, 0); score += 100; row++;
+                Arrays.fill(c, 0, 10, 0); score += 100; lines++; row++;
             }
         }
         newPiece();
@@ -120,7 +132,7 @@ final class Games {
     private void spawn() {
         List<Integer> free = new ArrayList<>();
         for (int i = 0; i < 16; i++) if (c[i] == 0) free.add(i);
-        if (!free.isEmpty()) c[free.get(r.nextInt(free.size()))] = 2;
+        if (!free.isEmpty()) c[bestMove(free)] = 2;
     }
 
     private void slide(int d) {
@@ -141,6 +153,21 @@ final class Games {
             for (int b = 0; b < 4; b++) { changed |= c[idx[b]] != out[b]; c[idx[b]] = out[b]; }
         }
         if (changed) spawn();
+        over = stuck();
+    }
+
+    /** 2048: kein freies Feld und kein Zusammenschieben mehr möglich. */
+    private boolean stuck() {
+        for (int i = 0; i < 16; i++)
+            if (c[i] == 0 || (i % 4 < 3 && c[i] == c[i + 1]) || (i < 12 && c[i] == c[i + 4])) return false;
+        return true;
+    }
+
+    /** Gewinnt oder blockt, sonst Mitte, sonst zufällig. */
+    private int bestMove(List<Integer> free) {
+        for (int who : new int[]{2, 1})
+            for (int i : free) { c[i] = who; boolean win = line(who); c[i] = 0; if (win) return i; }
+        return free.contains(4) ? 4 : free.get(r.nextInt(free.size()));
     }
 
     private void toggle(int i) {
@@ -246,6 +273,11 @@ final class Games {
             u.button("←", 7, 176, 27, 18, 0xFF3A3A40, () -> move(3));
             u.button("↻", 37, 176, 27, 18, 0xFF3A3A40, () -> move(0));
             u.button("↓", 67, 176, 27, 18, 0xFF3A3A40, () -> move(2));
+            u.button("⤓", 127, 176, 20, 18, 0xFF2D6CDF, this::drop);
+            u.text("Next", 133, 30, 0xFFAAAAAA);
+            for (int i = 0; i < 4 && next >= 0; i++)
+                u.rect(122 + TETRIS_SHAPES[next][i * 2] * 6, 42 + TETRIS_SHAPES[next][i * 2 + 1] * 6, 5, 5, tetrisColor(next + 1));
+            u.text("Lvl " + (1 + lines / 5), 20, 30, 0xFFFFD60A);
             u.button("→", 97, 176, 27, 18, 0xFF3A3A40, () -> move(1));
         }
         if (id < 2 || id == 4) {
