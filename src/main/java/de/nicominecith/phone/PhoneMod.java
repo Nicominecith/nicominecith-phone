@@ -17,7 +17,6 @@ public class PhoneMod implements ClientModInitializer {
         var open = key("open", InputConstants.KEY_K, category);
         var rotate = key("rotate", InputConstants.KEY_R, category);
         var data = new Store(FabricLoader.getInstance().getConfigDir());
-        TwitchOverlay.register(data);
         AutoUpdater.check(data);
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, chatType, time) -> {
             if (sender == null || message == null) return;

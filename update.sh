@@ -6,6 +6,7 @@ TMP="$(mktemp -d)"
 gh auth status >/dev/null 2>&1 || gh auth login --web --git-protocol https --scopes workflow
 gh auth setup-git
 gh repo clone Nicominecith/nicominecith-phone "$TMP"
+rm -rf "$TMP/src"  # gelöschte Dateien auch im Repo löschen
 tar -C "$SRC" --exclude=.git -cf - . | tar -C "$TMP" -xf -
 cd "$TMP"
 git config user.name >/dev/null || git config user.name "$(gh api user -q .login)"

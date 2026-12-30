@@ -45,7 +45,7 @@ class PhoneScreen extends Screen {
         super(Component.literal("Nicominecith Phone"));
         this.page = page;
         Arrays.fill(paintPixels, 0xFFFFFFFF);
-        if (page == Page.TWITCH) this.chat = TwitchOverlay.chat();
+        if (page == Page.TWITCH) this.chat = TwitchSession.chat();
     }
 
     static void deactivate() { activePhone = null; }
@@ -53,7 +53,6 @@ class PhoneScreen extends Screen {
     @Override
     protected void init() {
         activePhone = this;
-        TwitchOverlay.setPhoneVisible(true);
         boolean wide = store.get("phone.orientation").equals("landscape");
         W = wide ? 260 : 160;
         H = wide ? 160 : 260;
@@ -83,7 +82,6 @@ class PhoneScreen extends Screen {
                     button("Senden", 14, landscape ? 136 : 212, landscape ? 48 : 40,
                         () -> { chat.send(input.getValue()); input.setValue(""); store.set("twitch.draft", ""); });
                     button("Emotes", landscape ? 68 : 58, landscape ? 136 : 212, landscape ? 52 : 44, this::openEmotes);
-                    if (landscape) button("Overlay", 124, 136, 48, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
                     button(landscape ? "Medien" : "Mehr", landscape ? 176 : 106, landscape ? 136 : 212,
                         landscape ? 54 : 40, () -> open(Page.TWITCH_MEDIA));
                 }
@@ -91,8 +89,12 @@ class PhoneScreen extends Screen {
                     button("Entdecken", 14, 25, 68, () -> open(Page.TWITCH_DISCOVER));
                     button("Profil", 88, 25, 48, () -> loadProfile(store.get("twitch.channel")));
                     button("Emotes", 142, 25, 52, this::openEmotes);
-                    button("Medien", 200, 25, 48, () -> open(Page.TWITCH_MEDIA));
-                }
+                    button("▶ Live", 200, 25, 48, this::watchTyped);
+                    if (chat == null) button("▶ Stream ansehen", 60, 82, 140, this::watchTyped);
+                } else if (chat == null) {
+                    button("▶ Stream ansehen", 14, 130, 132, this::watchTyped);
+                    button("Wer ist live?", 14, 154, 132, () -> open(Page.TWITCH_DISCOVER));
+                } else button("▶ Stream ansehen", 14, 20, 132, () -> openTwitchSite(""));
             }
             case TWITCH_MEDIA -> {
                 boolean landscape = W > H;
@@ -129,11 +131,15 @@ class PhoneScreen extends Screen {
             }
             case TWITCH_PROFILE -> {
                 boolean landscape = W > H;
+                button("▶ Stream ansehen", 10, landscape ? 104 : 170, landscape ? 198 : 140, () -> {
+                    if (viewedChannel != null) minecraft.gui.setScreen(new TwitchBrowserScreen(this, store,
+                        "https://www.twitch.tv/" + viewedChannel.login()));
+                });
                 button("Kanal wechseln", 10, landscape ? 126 : 194, landscape ? 118 : 140, () -> {
                     if (viewedChannel != null) {
                         store.set("twitch.channel", viewedChannel.login());
                         chat = null;
-                        TwitchOverlay.setChat(null);
+                        TwitchSession.setChat(null);
                         open(Page.TWITCH);
                     }
                 });
@@ -254,6 +260,28 @@ class PhoneScreen extends Screen {
         target = null;
         result = "";
         rebuildWidgets();
+        if (next == Page.TWITCH_DISCOVER && foundChannels.isEmpty()) loadLive();
+    }
+
+    private void watchTyped() {
+        String typed = input == null ? "" : input.getValue().trim().toLowerCase(Locale.ROOT).replace("#", "");
+        if (chat == null && typed.matches("[a-z0-9_]{1,25}")) store.set("twitch.channel", typed);
+        openTwitchSite("");
+    }
+
+    private void loadLive() {
+        if (!TwitchOAuth.loggedIn(store)) { twitchNotice = "Bitte zuerst mit Twitch anmelden."; return; }
+        twitchNotice = "Livestreams werden geladen ...";
+        TwitchOAuth.withValidToken(store, (login, token) -> {
+            if (token.isBlank()) { runOnClient(() -> twitchNotice = "Bitte neu anmelden."); return; }
+            TwitchApi.liveStreams(token).whenComplete((channels, error) -> runOnClient(() -> {
+                if (!foundChannels.isEmpty() || page != Page.TWITCH_DISCOVER) return;
+                if (error != null) { twitchNotice = "Laden fehlgeschlagen"; return; }
+                foundChannels = channels;
+                twitchNotice = "";
+                rebuildWidgets();
+            }));
+        });
     }
 
     private void connect() {
@@ -271,7 +299,7 @@ class PhoneScreen extends Screen {
             TwitchChat next = new TwitchChat();
             if (!next.connect(channel, login, token)) { result = "Chat konnte nicht verbunden werden"; return; }
             chat = next;
-            TwitchOverlay.setChat(next);
+            TwitchSession.setChat(next);
             TwitchEmotes.load(channel, token);
             input = null;
             rebuildWidgets();
@@ -425,8 +453,10 @@ class PhoneScreen extends Screen {
             if (page == Page.MESSAGES) message();
             else if (page == Page.CALC) calculate();
             else if (page == Page.NOTES) store.set("note", input.getValue());
-            else if (chat == null) connect();
-            else { chat.send(input.getValue()); input.setValue(""); }
+            else if (page == Page.TWITCH_DISCOVER) searchChannels();
+            else if (page == Page.TEXT) sendLocalText();
+            else if (page == Page.TWITCH && chat == null) connect();
+            else if (page == Page.TWITCH) { chat.send(input.getValue()); input.setValue(""); }
             return true;
         }
         return super.keyPressed(event);
@@ -513,7 +543,7 @@ class PhoneScreen extends Screen {
                 else drawWrapped(g, List.of(viewedChannel.name(), "@" + viewedChannel.login(),
                     viewedChannel.live() ? "LIVE · " + viewedChannel.viewers() + " Zuschauer" : "Offline",
                     viewedChannel.game().isBlank() ? "" : "Kategorie: " + viewedChannel.game(),
-                    viewedChannel.title().isBlank() ? "" : viewedChannel.title()), y + 47, y + (W > H ? 116 : 185));
+                    viewedChannel.title().isBlank() ? "" : viewedChannel.title()), y + 47, y + (W > H ? 100 : 165));
             }
             case EMOTES -> {
                 g.centeredText(font, "BTTV + 7TV Emotes", x + W / 2, y + 23, 0xFFFFFFFF);
@@ -586,31 +616,38 @@ class PhoneScreen extends Screen {
 
     private void drawChat(GuiGraphicsExtractor g) {
         boolean wide = W > H;
-        int top = wide ? 44 : 20;
+        int top = wide ? 44 : chat == null ? 20 : 40;
         int bottom = wide ? 106 : 186;
         g.fill(x + 8, y + top, x + W - 8, y + bottom, 0xCC18181B);
         g.fill(x + 8, y + top, x + W - 8, y + top + 14, 0xFF9146FF);
         g.centeredText(font, chat == null ? "Twitch Login" : "#" + store.get("twitch.channel"), x + W / 2, y + top + 3, 0xFFFFFFFF);
         if (chat != null) drawTwitchMessages(g, chat.lines(), y + top + 18, y + bottom - 2);
-        else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + top + 22, y + bottom - 2);
+        else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + top + 18, y + (wide ? 80 : 126));
     }
 
     private void drawTwitchMessages(GuiGraphicsExtractor g, List<String> messages, int top, int bottom) {
-        List<String> rows = new ArrayList<>();
+        List<String> rows = new ArrayList<>(), names = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
         for (String message : messages) {
             int color = chat.colorForLine(message);
+            int colon = message.indexOf(": ");
+            String name = colon > 0 ? message.substring(0, colon + 1) : "";
             while (!message.isEmpty()) {
                 String part = font.plainSubstrByWidth(message, W - 24);
                 if (part.isEmpty()) break;
                 rows.add(part);
+                names.add(part.startsWith(name) ? name : "");
                 colors.add(color);
+                name = "";
                 message = message.substring(part.length());
             }
         }
         int max = Math.max(0, (bottom - top) / 10);
-        for (int i = Math.max(0, rows.size() - max), line = top; i < rows.size(); i++, line += 10)
-            g.text(font, rows.get(i), x + 12, line, colors.get(i));
+        for (int i = Math.max(0, rows.size() - max), line = top; i < rows.size(); i++, line += 10) {
+            String name = names.get(i);
+            if (!name.isEmpty()) g.text(font, name, x + 12, line, colors.get(i));
+            g.text(font, rows.get(i).substring(name.length()), x + 12 + font.width(name), line, 0xFFF0F0F0);
+        }
     }
 
     /** Bricht Zeilen um und zeigt die neuesten, die hineinpassen. */
@@ -632,8 +669,7 @@ class PhoneScreen extends Screen {
     @Override
     public void removed() {
         if (activePhone == this) activePhone = null;
-        TwitchOverlay.setPhoneVisible(false);
-        if (chat != null) TwitchOverlay.setChat(chat);
+        if (chat != null) TwitchSession.setChat(chat);
     }
 
     @Override

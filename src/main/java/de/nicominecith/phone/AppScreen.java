@@ -58,8 +58,6 @@ class AppScreen extends Screen implements Ui {
         else if (closingAt == 0) closingAt = System.currentTimeMillis();
     }
 
-    @Override public void removed() { TwitchOverlay.setPhoneVisible(false); }
-
     private boolean landscape() { return store.get("phone.orientation").equals("landscape"); }
 
     @Override public void rect(int rx, int ry, int w, int h, int color) {
@@ -114,7 +112,6 @@ class AppScreen extends Screen implements Ui {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        TwitchOverlay.setPhoneVisible(true);
         g = graphics;
         x = (width - 152) / 2;
         y = (height - 220) / 2;
@@ -271,7 +268,7 @@ class AppScreen extends Screen implements Ui {
     }
 
     private void settings() {
-        String[] pages = {"Allgemein", "Startbildschirm", "Twitch"};
+        String[] pages = {"Allgemein", "Startbildschirm"};
         text(pages[settingsPage], 76, 17, 0xFFAAAAAA);
         switch (settingsPage) {
             case 0 -> {
@@ -288,7 +285,7 @@ class AppScreen extends Screen implements Ui {
                 text(font.plainSubstrByWidth(store.get("update.status"), 144), 76, 186, 0xFFAAAAAA);
                 text("Nicominecith Phone 1.12.0", 76, 201, 0xFF888899);
             }
-            case 1 -> {
+            default -> {
                 toggle("App-Namen anzeigen", "home.labels", true, 38);
                 toggle("Dock anzeigen", "home.dock", true, 61);
                 toggle("Apps alphabetisch", "home.sort", false, 84);
@@ -297,16 +294,6 @@ class AppScreen extends Screen implements Ui {
                     () -> store.set("phone.orientation", landscape() ? "portrait" : "landscape"));
                 text("Quer: Twitch & Paint (R)", 76, 162, 0xFFBBBBBB);
                 toggle("Handy-Töne", "sounds", true, 178);
-            }
-            default -> {
-                button("Twitch: " + TwitchOverlay.modeLabel(), 4, 38, 144, 20, 0xFF59328A, TwitchOverlay::cycleMode);
-                button("Chat Overlay bearbeiten", 4, 61, 144, 20, 0xFF59328A, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
-                button("Skalierung: " + TwitchOverlay.scale(TwitchOverlay.mode()) + "%", 4, 84, 144, 20, 0xFF59328A,
-                    () -> TwitchOverlay.cycleScale(TwitchOverlay.mode()));
-                button("Deckkraft: " + TwitchOverlay.opacity(TwitchOverlay.mode()) + "%", 4, 107, 144, 20, 0xFF59328A,
-                    () -> TwitchOverlay.cycleOpacity(TwitchOverlay.mode()));
-                text("Skalierung und Deckkraft", 76, 147, 0xFFBBBBBB);
-                text("ändern sich in 10%-Schritten.", 76, 160, 0xFFBBBBBB);
             }
         }
         button("‹", 4, 211, 24, 16, 0xFF3A3A40, () -> settingsPage = Math.floorMod(settingsPage - 1, pages.length));

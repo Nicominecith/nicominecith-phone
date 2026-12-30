@@ -34,13 +34,11 @@ final class TwitchBrowserScreen extends Screen {
         this.parent = parent;
         this.store = store;
         this.url = url;
-        if (store.get("phone.orientation").equals("landscape")) {
-            phoneW = 260;
-            phoneH = 160;
-        }
     }
 
     private void updateBounds() {
+        phoneW = Math.min(width - 16, 440);
+        phoneH = Math.min(height - 16, (phoneW - 14) * 9 / 16 + 34);
         phoneX = (width - phoneW) / 2;
         phoneY = (height - phoneH) / 2;
         viewX = phoneX + 7;
@@ -51,10 +49,9 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     protected void init() {
-        TwitchOverlay.setPhoneVisible(true);
         updateBounds();
         MCEFBrowser current = browser;
-        if (current != null) { current.resize(viewW, viewH); return; }
+        if (current != null) { current.resize(px(viewW), px(viewH)); return; }
         if (initializing) return;
         initializing = true;
         MCEFApi.getInstanceFuture().whenComplete((api, error) -> Minecraft.getInstance().execute(() -> {
@@ -66,7 +63,7 @@ final class TwitchBrowserScreen extends Screen {
             }
             try {
                 MCEFBrowser created = api.createBrowser(url, false);
-                created.resize(viewW, viewH);
+                created.resize(px(viewW), px(viewH));
                 created.setFocus(true);
                 browser = created;
                 status = "";
@@ -116,12 +113,15 @@ final class TwitchBrowserScreen extends Screen {
         graphics.fill(phoneX + phoneW / 2 - 25, phoneY + phoneH - 6, phoneX + phoneW / 2 + 25, phoneY + phoneH - 3, 0xFFAAAAAA);
     }
 
+    /** GUI-Einheiten in echte Bildschirmpixel, sonst ist der Stream unscharf. */
+    private int px(double gui) { return (int) (gui * Minecraft.getInstance().getWindow().getGuiScale()); }
+
     private boolean insideDisplay(double mx, double my) {
         return mx >= viewX && mx < viewX + viewW && my >= viewY && my < viewY + viewH;
     }
 
     private MouseButtonEvent localEvent(MouseButtonEvent event) {
-        return new MouseButtonEvent(event.x() - viewX, event.y() - viewY, event.buttonInfo());
+        return new MouseButtonEvent(px(event.x() - viewX), px(event.y() - viewY), event.buttonInfo());
     }
 
     @Override
@@ -146,7 +146,7 @@ final class TwitchBrowserScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         MCEFBrowser current = browser;
         if (current != null && insideDisplay(mouseX, mouseY))
-            current.onMouseScrolled((int) (mouseX - viewX), (int) (mouseY - viewY), verticalAmount);
+            current.onMouseScrolled(px(mouseX - viewX), px(mouseY - viewY), verticalAmount);
         return true;
     }
 
@@ -154,7 +154,7 @@ final class TwitchBrowserScreen extends Screen {
     public void mouseMoved(double mouseX, double mouseY) {
         MCEFBrowser current = browser;
         if (current != null && insideDisplay(mouseX, mouseY))
-            current.onMouseMoved((int) (mouseX - viewX), (int) (mouseY - viewY));
+            current.onMouseMoved(px(mouseX - viewX), px(mouseY - viewY));
         super.mouseMoved(mouseX, mouseY);
     }
 
@@ -166,7 +166,6 @@ final class TwitchBrowserScreen extends Screen {
     @Override
     public void removed() {
         closed = true;
-        TwitchOverlay.setPhoneVisible(false);
         MCEFBrowser current = browser;
         browser = null;
         if (current != null) current.close();
