@@ -44,9 +44,24 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         if v < (26, 4):
             s = s.replace('net.minecraft.client.gui.GuiPipeline', 'net.minecraft.client.renderer.RenderPipelines')
             s = s.replace('GuiPipeline.TEXTURED', 'RenderPipelines.GUI_TEXTURED')
+        # 26.x uses the renderer.state.gui package. The 1.21.x branch
+        # places this render state under gui.render.state instead.
+        if old:
+            s = s.replace('net.minecraft.client.renderer.state.gui.BlitRenderState',
+                          'net.minecraft.client.gui.render.state.BlitRenderState')
         if v < (26, 3):
             s = s.replace('com.mojang.renderpearl.api.textures.FilterMode', 'com.mojang.blaze3d.textures.FilterMode')
             s = s.replace('com.mojang.renderpearl.api.textures.GpuTextureView', 'com.mojang.blaze3d.textures.GpuTextureView')
+        # 1.21.10's TextureSetup takes only the view; the sampler overload
+        # and RenderSystem sampler cache are present in 1.21.11 and later.
+        if mc == '1.21.10':
+            s = re.sub(r'TextureSetup\.singleTexture\(textureView,\s*RenderSystem\.getSamplerCache\(\)\.getClampToEdge\(FilterMode\.LINEAR\)\)',
+                       'TextureSetup.singleTexture(textureView)', s)
+            s = re.sub(r'^import com\.mojang\.blaze3d\.systems\.RenderSystem;\s*$', '', s, flags=re.MULTILINE)
+            s = re.sub(r'^import com\.mojang\.blaze3d\.textures\.FilterMode;\s*$', '', s, flags=re.MULTILINE)
+    if f.name == 'PhoneScreen.java' and v < (26, 2):
+        s = s.replace('Screenshot.grab(minecraft, false);',
+                      'Screenshot.grab(FabricLoader.getInstance().getGameDir().toFile(), minecraft.getMainRenderTarget(), screenshot -> { });')
     if old:
         s = s.replace('GuiGraphicsExtractor', 'GuiGraphics').replace('.centeredText(', '.drawCenteredString(')
         s = re.sub(r'\bg\.text\(', 'g.drawString(', s)
