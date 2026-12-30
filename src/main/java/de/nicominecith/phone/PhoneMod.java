@@ -21,8 +21,8 @@ public class PhoneMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {
-                if (mc.screen instanceof PhoneScreen phone) phone.rotate();
-                else data.set("phone.orientation", data.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
+                if (!PhoneScreen.rotateCurrent())
+                    data.set("phone.orientation", data.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
             }
         });
     }

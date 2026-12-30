@@ -7,6 +7,7 @@
 - Twitch: Anzeigemodus, Overlay-Editor, Skalierung in 10%-Schritten und Deckkraft in 10%-Schritten.
 - Bestehende Sperrbildschirm-, Animations-, Uhr-, Gehäuse-, Wallpaper- und Download-Optionen bleiben verfügbar.
 - Taste R oder „Ausrichtung“ dreht das Handy zwischen Hoch- und Querformat.
+- Der Dreh-Keybind erkennt den aktiven Telefonbildschirm ohne Minecraft-interne Screen-Felder.
 - Querformat-Twitch zeigt Chat sowie Stream-, Clips- und Video-Schaltflächen. Diese drei Medien öffnen Twitch im Systembrowser.
 - Die Schaltfläche „7TV/BTTV“ öffnet den Kanal im Browser. Emotes aus Browser-Erweiterungen werden nicht im Minecraft-eigenen Chat gerendert.
 

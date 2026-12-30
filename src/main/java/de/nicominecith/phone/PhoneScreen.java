@@ -26,6 +26,7 @@ class PhoneScreen extends Screen {
     private String result = "";
     private int x, y;
     private boolean authButtonLogin;
+    private static volatile PhoneScreen activePhone;
 
     PhoneScreen(Page page) {
         super(Component.literal("Nicominecith Phone"));
@@ -35,6 +36,7 @@ class PhoneScreen extends Screen {
 
     @Override
     protected void init() {
+        activePhone = this;
         boolean wide = store.get("phone.orientation").equals("landscape");
         W = wide ? 260 : 160;
         H = wide ? 160 : 260;
@@ -198,6 +200,13 @@ class PhoneScreen extends Screen {
         rebuildWidgets();
     }
 
+    static boolean rotateCurrent() {
+        PhoneScreen current = activePhone;
+        if (current == null) return false;
+        current.rotate();
+        return true;
+    }
+
     private void openChannelPage(String suffix) {
         String channel = store.get("twitch.channel").trim().toLowerCase(Locale.ROOT);
         if (!channel.matches("[a-z0-9_]{1,25}")) { result = "Erst einen gültigen Kanal verbinden."; return; }
@@ -287,6 +296,7 @@ class PhoneScreen extends Screen {
 
     @Override
     public void removed() {
+        if (activePhone == this) activePhone = null;
         if (chat != null) TwitchOverlay.setChat(chat);
     }
 
