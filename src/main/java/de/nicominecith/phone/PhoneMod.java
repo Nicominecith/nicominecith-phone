@@ -26,6 +26,7 @@ public class PhoneMod implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Alarm.tick(data);
+            PhoneScreen.tickPhoto(mc);
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {
                 if (!PhoneScreen.rotateCurrent())

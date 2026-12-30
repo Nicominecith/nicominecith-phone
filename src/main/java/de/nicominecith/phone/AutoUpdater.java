@@ -34,7 +34,10 @@ final class AutoUpdater {
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200) { store.set("update.status", "Updateprüfung nicht erreichbar (HTTP " + response.statusCode() + ")."); return; }
                 String tag = jsonValue(response.body(), "tag_name");
-                if (compareVersions(tag, current) <= 0) { store.set("update.status", "Telefon ist aktuell."); return; }
+                var value = container.getMetadata().getCustomValue("nicophone:build");
+                int installedBuild = value == null ? 0 : buildNumber("build." + value.getAsString());
+                int order = compareVersions(tag, current);
+                if (order < 0 || order == 0 && (installedBuild == 0 || buildNumber(tag) <= installedBuild)) { store.set("update.status", "Telefon ist aktuell."); return; }
                 String download = matchingAsset(response.body(), mcVersion);
                 if (download.isBlank()) { store.set("update.status", "Für Minecraft " + mcVersion + " wurde keine passende Update-JAR gefunden."); return; }
                 Path target = installedJar(container.getOrigin().getPaths());
@@ -128,6 +131,11 @@ final class AutoUpdater {
         int[] a = versionNumbers(releaseTag), b = versionNumbers(installed);
         for (int i = 0; i < 3; i++) if (a[i] != b[i]) return Integer.compare(a[i], b[i]);
         return 0;
+    }
+
+    private static int buildNumber(String value) {
+        Matcher m = Pattern.compile("build\\.(\\d+)").matcher(value);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
     private static int[] versionNumbers(String value) {

@@ -3,7 +3,7 @@
   "id": "nicophone",
   "version": "${version}",
   "name": "Nicominecith Phone",
-  "description": "Dein Handy in Minecraft mit eingebettetem Twitch, Device-Code-Login, bearbeitbarer Chatkarte und App-Verwaltung. Benötigt Fabric und MCEF Modern.",
+  "description": "Dein Smartphone in Minecraft (Taste K): Twitch mit Chat und Stream, Playcraft Store mit Spielen, Nachrichten, Notizen, Kamera, Galerie, Paint, Musik, Wecker, Kompass, Wegpunkte, Wallpaper und Gehäusefarben. Benötigt Fabric API und MCEF Modern.",
   "icon": "assets/nicophone/icon.png",
   "environment": "client",
   "entrypoints": {
@@ -25,6 +25,12 @@
   "custom": {
     "modmenu": {
       "badges": []
-    }
+    },
+    "nicophone:build": "${build}"
+  },
+  "contact": {
+    "homepage": "https://github.com/Nicominecith/nicominecith-phone",
+    "sources": "https://github.com/Nicominecith/nicominecith-phone",
+    "issues": "https://github.com/Nicominecith/nicominecith-phone/issues"
   }
 }

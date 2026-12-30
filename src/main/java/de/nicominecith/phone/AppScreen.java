@@ -138,7 +138,7 @@ class AppScreen extends Screen implements Ui {
         x += (int) ((1 - ease) * 90);
         Skin.frame(this, store, -8, -18, 168, 260);
         if (game == null) {
-            Wallpaper.draw(this, store, 0, -12);
+            Wallpaper.draw(this, store, 0, -12, 152, 248);
             if (!locked && !app.isEmpty()) rect(0, -12, 152, 248, 0xA8101118);
         }
         // Statusleiste: Uhr, Kamera-Insel, Empfang, Akku
@@ -250,8 +250,25 @@ class AppScreen extends Screen implements Ui {
             text(String.valueOf(Math.min(9, PhoneNotifications.recent().size())), bx + 29, by, 0xFFFFFFFF);
         }
         boolean showLabel = label && !store.get("home.labels").equals("false");
-        if (showLabel) text(font.plainSubstrByWidth(name, 49), bx + 16, by + 35, 0xFFFFFFFF);
+        if (showLabel) text(font.plainSubstrByWidth(shortName(name), 50), bx + 16, by + 35, 0xFFFFFFFF);
         zones.add(new Zone(bx, by, 32, showLabel ? 44 : 32, () -> openApp(name), name));
+    }
+
+    private String shortName(String name) {
+        if (font.width(name) <= 50) return name;
+        return switch (name) {
+            case "TicTacToe" -> "TicTac";
+            case "Shoppingliste" -> "Einkauf";
+            case "Block Runner" -> "Runner";
+            case "Minensucher" -> "Minen";
+            case "Creeper-Klick" -> "Creeper";
+            case "Lichter aus" -> "Lichter";
+            case "Zahlenraten" -> "Zahlen";
+            case "Schere Stein Papier" -> "SSP";
+            case "Taschenlampe" -> "Lampe";
+            case "Einstellungen" -> "Optionen";
+            default -> name;
+        };
     }
 
     private void home() {
@@ -298,7 +315,8 @@ class AppScreen extends Screen implements Ui {
                     confirmReset = !confirmReset;
                 });
                 text(font.plainSubstrByWidth(store.get("update.status"), 144), 76, 186, 0xFFAAAAAA);
-                text("Nicominecith Phone 1.12.0", 76, 201, 0xFF888899);
+                text("Nicominecith Phone " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("nicophone")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(""), 76, 201, 0xFF888899);
             }
             default -> {
                 toggle("App-Namen anzeigen", "home.labels", true, 38);
@@ -332,11 +350,12 @@ class AppScreen extends Screen implements Ui {
                     int by = 20 + (i - scroll) * 25;
                     round(2, by - 2, 148, 24, 0xFF22222C);
                     Icons.draw(this, name, 4, by - 2, 2);
-                    text(font.plainSubstrByWidth(name, 66), 63, by + 6, 0xFFFFFFFF);
+                    text(font.plainSubstrByWidth(name, 70) .equals(name) ? name : shortName(name), 64, by + 6, 0xFFFFFFFF);
                     Long start = DOWNLOADS.get(name);
                     if (start != null) {
-                        ring(92, by + 10, (System.currentTimeMillis() - start) / 5000f);
-                        button("Abbrechen", 100, by, 50, 20, 0xFFB03030, () -> {
+                        rect(30, by + 17, 66, 2, 0xFF55555C);
+                        rect(30, by + 17, (int) Math.min(66, (System.currentTimeMillis() - start) * 66 / 5000), 2, 0xFF2D9CFF);
+                        button("Stopp", 100, by, 50, 20, 0xFFB03030, () -> {
                             DOWNLOADS.remove(name);
                             notice = name + " Download abgebrochen";
                             noticeUntil = System.currentTimeMillis() + 2500;
@@ -539,15 +558,6 @@ class AppScreen extends Screen implements Ui {
             }
             default -> { }
         }
-    }
-
-    private void ring(int cx, int cy, float progress) {
-        for (int i = 0; i < 24; i++) {
-            double a = i / 24.0 * Math.PI * 2;
-            rect(cx + (int) Math.round(Math.sin(a) * 7) - 1, cy - (int) Math.round(Math.cos(a) * 7) - 1, 2, 2,
-                i < progress * 24 ? 0xFF2D9CFF : 0xFF55555C);
-        }
-        rect(cx - 2, cy - 2, 4, 4, 0xFF2D9CFF);
     }
 
     private boolean removable(String name) {

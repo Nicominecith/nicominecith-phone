@@ -9,7 +9,7 @@ import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -20,6 +20,12 @@ import com.mojang.blaze3d.Blaze3D;
 
 class PhoneScreen extends Screen {
     enum Page { LOCK, HOME, TWITCH, TWITCH_MEDIA, TWITCH_DISCOVER, TWITCH_PROFILE, EMOTES, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC, SHOPPING }
+
+    private record Tap(int x, int y, int w, String label, Runnable action) {
+        boolean hit(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + 18; }
+    }
+    private final List<Tap> taps = new ArrayList<>();
+    private static int photoDelay;
 
     private int W = 160, H = 260;
 
@@ -53,6 +59,7 @@ class PhoneScreen extends Screen {
     @Override
     protected void init() {
         activePhone = this;
+        taps.clear();
         boolean wide = store.get("phone.orientation").equals("landscape");
         W = wide ? 260 : 160;
         H = wide ? 160 : 260;
@@ -164,10 +171,10 @@ class PhoneScreen extends Screen {
                 }
                 int pageCount = Math.max(1, (available.size() + capacity - 1) / capacity);
                 button("<", wide ? 14 : 14, wide ? 132 : 232, wide ? 42 : 38,
-                    () -> emotePage = Math.floorMod(emotePage - 1, pageCount));
+                    () -> { emotePage = Math.floorMod(emotePage - 1, pageCount); rebuildWidgets(); });
                 button("Zurück", wide ? 94 : 58, wide ? 132 : 232, wide ? 70 : 42, () -> open(Page.TWITCH));
                 button(">", wide ? 188 : 108, wide ? 132 : 232, wide ? 42 : 38,
-                    () -> emotePage = (emotePage + 1) % pageCount);
+                    () -> { emotePage = (emotePage + 1) % pageCount; rebuildWidgets(); });
             }
             case WALLPAPER -> {
                 for (int i = 0; i < 4; i++) {
@@ -199,7 +206,7 @@ class PhoneScreen extends Screen {
             case PAINT -> {
                 button("Leeren", wide ? 72 : 14, wide ? 140 : 178, wide ? 64 : 58,
                     () -> Arrays.fill(paintPixels, 0xFFFFFFFF));
-                button("PNG speichern", wide ? 142 : 78, wide ? 140 : 178, wide ? 100 : 68,
+                button("Speichern", wide ? 142 : 78, wide ? 140 : 178, wide ? 100 : 68,
                     this::savePaint);
             }
             case CAMERA -> {
@@ -255,8 +262,16 @@ class PhoneScreen extends Screen {
     }
 
     private void button(String label, int bx, int by, int w, Runnable action) {
-        addRenderableWidget(Button.builder(Component.literal(label), b -> action.run())
-            .bounds(x + bx, y + by, w, 18).build());
+        taps.add(new Tap(x + bx, y + by, w, label, action));
+    }
+
+    private void drawTaps(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        for (Tap t : taps) {
+            int color = t.hit(mouseX, mouseY) ? 0xFF4A8CFF : 0xFF2D6CDF;
+            g.fill(t.x() + 1, t.y(), t.x() + t.w() - 1, t.y() + 18, color);
+            g.fill(t.x(), t.y() + 1, t.x() + t.w(), t.y() + 17, color);
+            g.centeredText(font, font.plainSubstrByWidth(t.label(), t.w() - 4), t.x() + t.w() / 2, t.y() + 5, 0xFFFFFFFF);
+        }
     }
 
     private void field(String value, String hint) {
@@ -447,8 +462,14 @@ class PhoneScreen extends Screen {
     }
 
     private void capturePhoto() {
+        photoDelay = 3;
+        minecraft.gui.setScreen(null);
+    }
+
+    static void tickPhoto(Minecraft minecraft) {
+        if (photoDelay == 0 || --photoDelay > 0) return;
         Screenshot.grab(minecraft, false);
-        result = "Foto im Minecraft-Screenshot-Ordner gespeichert";
+        minecraft.gui.setScreen(new PhoneScreen(Page.CAMERA));
     }
 
     private int paintCellW() { return W > H ? 7 : 4; }
@@ -498,6 +519,12 @@ class PhoneScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        for (Tap t : List.copyOf(taps))
+            if (t.hit(event.x(), event.y())) {
+                Sounds.tap(store);
+                t.action().run();
+                return true;
+            }
         if (page == Page.PAINT) {
             if (super.mouseClicked(event, doubleClick)) return true;
             int paletteTop = y + (W > H ? 118 : 154);
@@ -539,21 +566,25 @@ class PhoneScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
+        double mouseXGui = minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth();
+        double mouseYGui = minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight();
         Ui ui = new Ui() {
             public void rect(int rx, int ry, int w, int h, int c) { g.fill(x + rx, y + ry, x + rx + w, y + ry + h, c); }
             public void image(String n, int ix, int iy, int w, int h) { Images.draw(g, n, x + ix, y + iy, w, h); }
             public void text(String t, int cx, int ty, int c) { }
             public void button(String l, int bx, int by, int w, int h, int c, Runnable a) { }
         };
-        Skin.frame(ui, store, x - 2, y, W + 4, H);
+        Skin.frame(ui, store, -2, 0, W + 4, H);
         if (page == Page.TWITCH || page == Page.TWITCH_DISCOVER || page == Page.TWITCH_PROFILE || page == Page.TWITCH_MEDIA)
             g.fill(x + 4, y + 15, x + W - 4, y + H - 12, 0xFF0E0E10);
-        else Wallpaper.draw(ui, store, 4, 6);
+        else Wallpaper.draw(ui, store, 4, 6, W - 8, H - 12);
         g.fill(x + W / 2 - 20, y + 6, x + W / 2 + 20, y + 13, 0xFF000000);
 
         LocalDateTime now = LocalDateTime.now();
         g.text(font, Skin.time(store), x + 10, y + 8, 0xFFFFFFFF);
-        g.text(font, "▂▄▆", x + W - 28, y + 8, 0xFFFFFFFF);
+        for (int i = 0; i < 4; i++) ui.rect(W - 37 + i * 3, 15 - i * 2, 2, 2 + i * 2, 0xFFFFFFFF);
+        ui.round(W - 22, 9, 16, 8, 0x88FFFFFF);
+        ui.rect(W - 20, 11, 11, 4, 0xFF4CD964);
 
         switch (page) {
             case LOCK -> {
@@ -618,7 +649,7 @@ class PhoneScreen extends Screen {
                     int bx = x + (W > H ? 14 + i * 38 : 10 + i * 23);
                     int bw = W > H ? 32 : 20;
                     int by = y + (W > H ? 118 : 154);
-                    if (paintColors[i] == paintColor) g.fill(bx - 2, by - 2, bx + bw + 2, by + 18, 0xFFFFFFFF);
+                    g.fill(bx - 2, by - 2, bx + bw + 2, by + 18, paintColors[i] == paintColor ? 0xFFFFFFFF : 0xFF77777F);
                     g.fill(bx, by, bx + bw, by + 16, paintColors[i]);
                 }
             }
@@ -647,6 +678,7 @@ class PhoneScreen extends Screen {
                     "Leben: " + (int) p.getHealth(), "FPS: " + minecraft.getFps()), y + 40, y + (W > H ? 138 : 200));
             }
         }
+        drawTaps(g, (int) mouseXGui, (int) mouseYGui);
         super.extractRenderState(g);
     }
 
@@ -693,7 +725,9 @@ class PhoneScreen extends Screen {
             while (!text.isEmpty()) {
                 String part = font.plainSubstrByWidth(text, W - 24);
                 if (part.isEmpty()) break;
-                rows.add(part);
+                int space = part.lastIndexOf(' ');
+                if (part.length() < text.length() && space > 0) part = part.substring(0, space + 1);
+                rows.add(part.strip());
                 text = text.substring(part.length());
             }
         }

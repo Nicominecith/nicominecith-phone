@@ -89,7 +89,7 @@ mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
 repositories {{ maven {{ url = 'https://maven.dimaskama.net/releases' }}; mavenCentral() }}
-version = '1.12.0+{mc}'
+version = '1.13.0+{mc}'
 dependencies {{
     implementation 'javazoom:jlayer:1.0.1'
     include 'javazoom:jlayer:1.0.1'
@@ -100,7 +100,8 @@ dependencies {{
     {dep} 'net.dimaskama:mcef-modern:{mcef_modern()}'
 }}
 tasks.withType(JavaCompile).configureEach {{ options.release = {java}; options.encoding = 'UTF-8' }}
-processResources {{ inputs.property 'version', version; filesMatching('fabric.mod.json') {{ expand 'version': version }} }}
+def buildNr = System.getenv('GITHUB_RUN_NUMBER') ?: '0'
+processResources {{ inputs.property 'version', version; inputs.property 'build', buildNr; filesMatching('fabric.mod.json') {{ expand 'version': version, 'build': buildNr }} }}
 """, encoding='utf-8')
 m = pathlib.Path('src/main/resources/fabric.mod.json')
 d = json.loads(m.read_text(encoding='utf-8'))

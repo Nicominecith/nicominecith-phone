@@ -1,6 +1,6 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
 repositories { maven { url = 'https://maven.dimaskama.net/releases' }; mavenCentral() }
-version = '1.12.0+26.4'
+version = '1.13.0+26.4'
 dependencies {
     implementation 'javazoom:jlayer:1.0.1'
     include 'javazoom:jlayer:1.0.1'
@@ -10,4 +10,5 @@ dependencies {
     implementation 'net.dimaskama:mcef-modern:0.3.4+mc26.4.jcef146.0.10'
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
-processResources { inputs.property 'version', version; filesMatching('fabric.mod.json') { expand 'version': version } }
+def buildNr = System.getenv('GITHUB_RUN_NUMBER') ?: '0'
+processResources { inputs.property 'version', version; inputs.property 'build', buildNr; filesMatching('fabric.mod.json') { expand 'version': version, 'build': buildNr } }

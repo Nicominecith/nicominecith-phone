@@ -12,22 +12,28 @@ final class Wallpaper {
     private static String loaded = "";
     private static int[] pixels;
 
-    static void draw(Ui u, Store store, int left, int top) {
+    static void draw(Ui u, Store store, int left, int top, int width, int height) {
         String name = store.get("wallpaper").isEmpty() ? "mc1" : store.get("wallpaper");
-        if (name.matches("mc[1-4]")) { u.image("wallpaper/" + name, left, top, W * 2, H * 2); return; }
+        if (name.matches("mc[1-4]")) { u.image("wallpaper/" + name, left, top, width, height); return; }
         if (!name.equals(loaded)) load(store.walls, name);
         if (pixels != null) {
-            for (int i = 0; i < W * H; i++) u.rect(left + i % W * 2, top + i / W * 2, 2, 2, pixels[i]);
+            for (int row = 0; row < H; row++)
+                for (int col = 0, end; col < W; col = end) {
+                    int color = pixels[row * W + col];
+                    for (end = col + 1; end < W && pixels[row * W + end] == color; end++) { }
+                    int x0 = col * width / W, y0 = row * height / H;
+                    u.rect(left + x0, top + y0, end * width / W - x0, (row + 1) * height / H - y0, color);
+                }
             return;
         }
         int[] c = COLORS[name.matches("[0-3]") ? Integer.parseInt(name) : 0];
-        for (int row = 0; row < H; row++) {
+        for (int row = 0; row < height; row++) {
             int color = 0xFF000000;
             for (int shift = 0; shift <= 16; shift += 8) {
                 int a = c[0] >> shift & 255, b = c[1] >> shift & 255;
-                color |= a + (b - a) * row / H << shift;
+                color |= a + (b - a) * row / height << shift;
             }
-            u.rect(left, top + row * 2, W * 2, 2, color);
+            u.rect(left, top + row, width, 1, color);
         }
     }
 
