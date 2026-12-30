@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.Blaze3D;
 
 class PhoneScreen extends Screen {
-    enum Page { LOCK, HOME, TWITCH, TWITCH_MEDIA, EMOTES, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC }
+    enum Page { LOCK, HOME, TWITCH, TWITCH_MEDIA, TWITCH_DISCOVER, TWITCH_PROFILE, EMOTES, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC }
 
     private int W = 160, H = 260;
 
@@ -31,6 +31,9 @@ class PhoneScreen extends Screen {
     private int x, y;
     private int emotePage;
     private boolean authButtonLogin;
+    private List<TwitchApi.Channel> foundChannels = List.of();
+    private TwitchApi.Channel viewedChannel;
+    private String twitchNotice = "";
     private static volatile PhoneScreen activePhone;
     private static final int PAINT_COLS = 30, PAINT_ROWS = 20;
     private final int[] paintPixels = new int[PAINT_COLS * PAINT_ROWS];
@@ -84,18 +87,57 @@ class PhoneScreen extends Screen {
                         landscape ? 54 : 40, () -> open(Page.TWITCH_MEDIA));
                 }
                 if (landscape) {
-                    button("Stream", 14, 25, 52, () -> openChannelPage(""));
-                    button("Clips", 72, 25, 52, () -> openChannelPage("/clips"));
-                    button("Videos", 130, 25, 58, () -> openChannelPage("/videos"));
-                    button("Emotes", 194, 25, 52, this::openEmotes);
+                    button("Entdecken", 14, 25, 68, () -> open(Page.TWITCH_DISCOVER));
+                    button("Profil", 88, 25, 48, () -> loadProfile(store.get("twitch.channel")));
+                    button("Emotes", 142, 25, 52, this::openEmotes);
+                    button("Medien", 200, 25, 48, () -> open(Page.TWITCH_MEDIA));
                 }
             }
             case TWITCH_MEDIA -> {
                 boolean landscape = W > H;
-                button("Stream öffnen", 14, landscape ? 48 : 54, landscape ? 70 : 132, () -> openChannelPage(""));
-                button("Clips öffnen", landscape ? 94 : 14, landscape ? 48 : 80, landscape ? 70 : 132, () -> openChannelPage("/clips"));
-                button("Videos öffnen", landscape ? 174 : 14, landscape ? 48 : 106, landscape ? 70 : 132, () -> openChannelPage("/videos"));
-                button("Zurück", landscape ? 94 : 30, landscape ? 112 : 212, landscape ? 70 : 100, () -> open(Page.TWITCH));
+                button("Stream in Minecraft", 14, landscape ? 48 : 54, landscape ? 144 : 132,
+                    () -> openTwitchSite(""));
+                button("Clips", landscape ? 14 : 14, landscape ? 72 : 80, landscape ? 68 : 132,
+                    () -> openTwitchSite("/clips"));
+                button("Videos", landscape ? 88 : 14, landscape ? 72 : 106, landscape ? 68 : 132,
+                    () -> openTwitchSite("/videos"));
+                button("Streamer suchen", landscape ? 162 : 14, landscape ? 72 : 132, landscape ? 78 : 132,
+                    () -> open(Page.TWITCH_DISCOVER));
+                button("Kanalprofil", landscape ? 14 : 14, landscape ? 98 : 158, landscape ? 68 : 132,
+                    () -> loadProfile(store.get("twitch.channel")));
+                button("Zurück", landscape ? 88 : 30, landscape ? 98 : 218, landscape ? 68 : 100,
+                    () -> open(Page.TWITCH));
+            }
+            case TWITCH_DISCOVER -> {
+                boolean landscape = W > H;
+                fieldAt(store.get("twitch.search"), "Streamer suchen", 10, landscape ? 39 : 42,
+                    landscape ? 174 : 140);
+                button("Suchen", landscape ? 188 : 10, landscape ? 39 : 64, landscape ? 60 : 140,
+                    this::searchChannels);
+                int count = Math.min(landscape ? 4 : 5, foundChannels.size());
+                for (int i = 0; i < count; i++) {
+                    TwitchApi.Channel channel = foundChannels.get(i);
+                    int rowY = (landscape ? 64 : 90) + i * (landscape ? 17 : 21);
+                    button(font.plainSubstrByWidth((channel.live() ? "● " : "○ ") + channel.name(), landscape ? 116 : 92),
+                        10, rowY, landscape ? 122 : 96, () -> loadProfile(channel.login()));
+                    button("Profil", landscape ? 140 : 110, rowY, landscape ? 48 : 40,
+                        () -> loadProfile(channel.login()));
+                }
+                button("Zurück", landscape ? 188 : 30, landscape ? 130 : 212,
+                    landscape ? 60 : 100, () -> open(Page.TWITCH));
+            }
+            case TWITCH_PROFILE -> {
+                boolean landscape = W > H;
+                button("Kanal wechseln", 10, landscape ? 126 : 194, landscape ? 118 : 140, () -> {
+                    if (viewedChannel != null) {
+                        store.set("twitch.channel", viewedChannel.login());
+                        chat = null;
+                        TwitchOverlay.setChat(null);
+                        open(Page.TWITCH);
+                    }
+                });
+                button("Zurück", landscape ? 138 : 30, landscape ? 126 : 218,
+                    landscape ? 70 : 100, () -> open(Page.TWITCH_DISCOVER));
             }
             case EMOTES -> {
                 List<TwitchEmotes.Emote> available = TwitchEmotes.list();
@@ -226,6 +268,51 @@ class PhoneScreen extends Screen {
         }));
     }
 
+    private void searchChannels() {
+        String query = input == null ? "" : input.getValue().trim();
+        if (query.isBlank()) { twitchNotice = "Suchbegriff eingeben"; return; }
+        store.set("twitch.search", query);
+        twitchNotice = "Suche läuft ...";
+        TwitchOAuth.withValidToken(store, (login, token) -> {
+            if (token.isBlank()) { runOnClient(() -> twitchNotice = "Bitte zuerst mit Twitch anmelden."); return; }
+            TwitchApi.search(query, token).whenComplete((channels, error) -> runOnClient(() -> {
+                if (error != null) { twitchNotice = "Twitch-Suche fehlgeschlagen"; foundChannels = List.of(); }
+                else { foundChannels = channels; twitchNotice = channels.isEmpty() ? "Keine Kanäle gefunden" : channels.size() + " Kanäle"; }
+                rebuildWidgets();
+            }));
+        });
+    }
+
+    private void loadProfile(String login) {
+        String clean = login == null ? "" : login.trim().replace("#", "");
+        if (!clean.matches("[a-zA-Z0-9_]{1,25}")) { twitchNotice = "Kanalname eingeben"; open(Page.TWITCH_DISCOVER); return; }
+        viewedChannel = null;
+        twitchNotice = "Profil wird geladen ...";
+        open(Page.TWITCH_PROFILE);
+        TwitchOAuth.withValidToken(store, (user, token) -> {
+            if (token.isBlank()) { runOnClient(() -> { twitchNotice = "Bitte zuerst mit Twitch anmelden."; rebuildWidgets(); }); return; }
+            TwitchApi.profile(clean, token).whenComplete((profile, error) -> runOnClient(() -> {
+                viewedChannel = profile;
+                twitchNotice = error == null ? "" : "Profil konnte nicht geladen werden";
+                rebuildWidgets();
+            }));
+        });
+    }
+
+    private void openTwitchSite(String suffix) {
+        String channel = store.get("twitch.channel").trim().toLowerCase(Locale.ROOT);
+        if (!channel.matches("[a-z0-9_]{1,25}")) {
+            twitchNotice = "Erst einen gültigen Kanal verbinden.";
+            open(Page.TWITCH);
+            return;
+        }
+        minecraft.gui.setScreen(new TwitchBrowserScreen(this, "https://www.twitch.tv/" + channel + suffix));
+    }
+
+    private void runOnClient(Runnable action) {
+        if (minecraft != null) minecraft.execute(action);
+    }
+
     @Override
     public void tick() {
         if (page == Page.TWITCH && chat == null && authButtonLogin == TwitchOAuth.loggedIn(store)) {
@@ -307,12 +394,6 @@ class PhoneScreen extends Screen {
         return true;
     }
 
-    private void openChannelPage(String suffix) {
-        String channel = store.get("twitch.channel").trim().toLowerCase(Locale.ROOT);
-        if (!channel.matches("[a-z0-9_]{1,25}")) { result = "Erst einen gültigen Kanal verbinden."; return; }
-        Blaze3D.openUri(URI.create("https://www.twitch.tv/" + channel + suffix));
-    }
-
     private void openEmotes() {
         store.set("twitch.draft", input == null ? "" : input.getValue());
         emotePage = 0;
@@ -381,7 +462,8 @@ class PhoneScreen extends Screen {
             public void button(String l, int bx, int by, int w, int h, int c, Runnable a) { }
         };
         Skin.frame(ui, store, x - 2, y, W + 4, H);
-        if (page == Page.TWITCH) g.fill(x + 4, y + 15, x + W - 4, y + H - 12, 0xFF0E0E10);
+        if (page == Page.TWITCH || page == Page.TWITCH_DISCOVER || page == Page.TWITCH_PROFILE || page == Page.TWITCH_MEDIA)
+            g.fill(x + 4, y + 15, x + W - 4, y + H - 12, 0xFF0E0E10);
         else Wallpaper.draw(ui, store, 4, 6);
         g.fill(x + W / 2 - 20, y + 6, x + W / 2 + 20, y + 13, 0xFF000000);
 
@@ -398,7 +480,23 @@ class PhoneScreen extends Screen {
             case TWITCH -> drawChat(g);
             case TWITCH_MEDIA -> {
                 g.centeredText(font, "Twitch Medien", x + W / 2, y + 24, 0xFFFFFFFF);
-                g.centeredText(font, "Stream, Clips und VODs", x + W / 2, y + 35, 0xFFDDDDDD);
+                g.centeredText(font, "Profil und Streamersuche", x + W / 2, y + 35, 0xFFDDDDDD);
+                drawWrapped(g, List.of("Clips und VODs werden hier angezeigt, sobald die Twitch-API-Ansicht integriert ist."),
+                    y + 67, y + (W > H ? 112 : 184));
+            }
+            case TWITCH_DISCOVER -> {
+                g.centeredText(font, "Twitch entdecken", x + W / 2, y + 24, 0xFFFFFFFF);
+                if (!twitchNotice.isBlank()) drawWrapped(g, List.of(twitchNotice), y + (W > H ? 57 : 78), y + (W > H ? 120 : 190));
+                if (foundChannels.isEmpty() && twitchNotice.isBlank())
+                    g.centeredText(font, "Streamer, Spiele oder Tags suchen", x + W / 2, y + 82, 0xFFBBBBBB);
+            }
+            case TWITCH_PROFILE -> {
+                g.centeredText(font, "Twitch Profil", x + W / 2, y + 24, 0xFFFFFFFF);
+                if (viewedChannel == null) drawWrapped(g, List.of(twitchNotice), y + 47, y + (W > H ? 115 : 180));
+                else drawWrapped(g, List.of(viewedChannel.name(), "@" + viewedChannel.login(),
+                    viewedChannel.live() ? "LIVE · " + viewedChannel.viewers() + " Zuschauer" : "Offline",
+                    viewedChannel.game().isBlank() ? "" : "Kategorie: " + viewedChannel.game(),
+                    viewedChannel.title().isBlank() ? "" : viewedChannel.title()), y + 47, y + (W > H ? 116 : 185));
             }
             case EMOTES -> {
                 g.centeredText(font, "BTTV + 7TV Emotes", x + W / 2, y + 23, 0xFFFFFFFF);

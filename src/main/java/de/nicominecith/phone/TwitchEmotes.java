@@ -126,7 +126,7 @@ final class TwitchEmotes {
 
     private static JsonElement fetch(String url) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(12))
-            .header("User-Agent", "NicominecithPhone/1.11.0")
+            .header("User-Agent", "NicominecithPhone/1.12.0")
             .GET().build();
         HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) throw new IllegalStateException("HTTP " + response.statusCode());

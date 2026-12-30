@@ -1,9 +1,11 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
-version = '1.11.0+26.4'
+repositories { maven { url = 'https://maven.dimaskama.net/releases' } }
+version = '1.12.0+26.4'
 dependencies {
     minecraft 'com.mojang:minecraft:26.4'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.169.4+26.4'
+    modImplementation 'net.dimaskama:mcef-modern:0.3.4+mc26.4.jcef146.0.10'
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 processResources { inputs.property 'version', version; filesMatching('fabric.mod.json') { expand 'version': version } }

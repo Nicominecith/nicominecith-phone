@@ -1,12 +1,12 @@
-Nicominecith Phone 1.11.0
+Nicominecith Phone 1.12.0
 
 Projekt auf GitHub aktualisieren (Bazzite/Linux):
-  cd ~/Downloads/Nicominecith-Phone-1.9
+  cd ~/Downloads/Nicominecith-Phone-1.12.0
   bash update.sh
 
 Voraussetzungen: Git und GitHub CLI (`gh`) sind installiert und dein GitHub-Konto darf in Nicominecith/nicominecith-phone pushen. Beim ersten Aufruf öffnet `gh` den Browser für die Anmeldung. Das Skript pusht den Quellcode; GitHub Actions baut danach Releases für die unterstützten Minecraft-Versionen.
 
-NoRisk Client: Ein Fabric-Profil für deine Minecraft-Version erstellen. Im Profil unter Content/Mods die passende Phone-JAR und Fabric API hinzufügen. Die Profile verwalten ihre Mods getrennt. Für eigene JARs im Profil auf Content ziehen oder über „Open Folder“ in den mods-Ordner kopieren.
+NoRisk Client: Ein Fabric-Profil für deine Minecraft-Version erstellen. Im Profil unter Content/Mods die passende Phone-JAR, Fabric API und MCEF Modern hinzufügen. Die Profile verwalten ihre Mods getrennt. Für eigene JARs im Profil auf Content ziehen oder über „Open Folder“ in den mods-Ordner kopieren.
 
 Updates im Spiel: Die Mod prüft beim Start das neueste GitHub-Release für deine Minecraft-Version, lädt es und installiert es nach dem Beenden von Minecraft.
 
@@ -15,6 +15,6 @@ Store-Downloads lassen sich über „Abbrechen“ anhalten. App-Icons etwa eine 
 Taste: K öffnet das Handy. Unter Optionen → Steuerung kannst du die Taste ändern. Weitere Apps öffnest du über das Telefon.
 Wallpaper: PNG/JPG nach config/nicophone/wallpapers kopieren.
 
-Twitch: Twitch öffnen, Kanal eintippen und „Mit Twitch anmelden“ drücken. Im Browser den im Spiel angezeigten Code bestätigen. Danach „Chat verbinden“ drücken. Es wird kein Client-Secret verwendet.
+Twitch: Twitch öffnen, Kanal eintippen und „Mit Twitch anmelden“ drücken. Im Browser den im Spiel angezeigten Code bestätigen. Danach „Chat verbinden“ drücken. Über „Entdecken“ kannst du Kanäle suchen, Profile ansehen und den Chat-Kanal wechseln. Es wird kein Client-Secret verwendet.
 
-In Einstellungen kannst du den Twitch-Chat zwischen Hologramm, Overlay und Aus umschalten und mit „Chat Overlay bearbeiten“ positionieren, skalieren und abdunkeln/aufhellen. Das Streamvideo wird im Browser geöffnet; der Chat bleibt im Spiel sichtbar.
+In Einstellungen kannst du den Twitch-Chat zwischen Hologramm, Overlay und Aus umschalten und mit „Chat Overlay bearbeiten“ positionieren, skalieren und abdunkeln/aufhellen. Stream, Clips und VODs öffnen in einem MCEF-Browser direkt in Minecraft; nur die Device-Code-Anmeldung öffnet den Systembrowser. MCEF Modern lädt beim ersten Start seine Chromium-Komponenten herunter.

@@ -13,6 +13,18 @@ def fabric_api():
     if not found: sys.exit('Keine Fabric API fuer ' + mc)
     return found[-1]
 
+def mcef_modern():
+    versions = {
+        '1.21.10': '0.3.3+mc1.21.10.jcef146.0.10',
+        '1.21.11': '0.3.3+mc1.21.11.jcef146.0.10',
+        '26.1.2': '0.3.3+mc26.1.jcef146.0.10',
+        '26.2': '0.3.3+mc26.2.jcef146.0.10',
+        '26.3': '0.3.4+mc26.3.jcef146.0.10',
+        '26.4': '0.3.4+mc26.4.jcef146.0.10',
+    }
+    if mc not in versions: sys.exit('Keine passende MCEF-Version fuer ' + mc)
+    return versions[mc]
+
 for f in pathlib.Path('src/main/java').rglob('*.java'):
     s = f.read_text(encoding='utf-8')
     if v < (26, 4):
@@ -49,12 +61,14 @@ dep = 'modImplementation' if old else 'implementation'
 mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
-version = '1.11.0+{mc}'
+repositories {{ maven {{ url = 'https://maven.dimaskama.net/releases' }} }}
+version = '1.12.0+{mc}'
 dependencies {{
     minecraft 'com.mojang:minecraft:{mc}'
     {mappings}
     {dep} 'net.fabricmc:fabric-loader:0.20.1'
     {dep} 'net.fabricmc.fabric-api:fabric-api:{fabric_api()}'
+    modImplementation 'net.dimaskama:mcef-modern:{mcef_modern()}'
 }}
 tasks.withType(JavaCompile).configureEach {{ options.release = {java}; options.encoding = 'UTF-8' }}
 processResources {{ inputs.property 'version', version; filesMatching('fabric.mod.json') {{ expand 'version': version }} }}

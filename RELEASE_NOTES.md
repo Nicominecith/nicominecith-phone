@@ -1,11 +1,12 @@
-# Nicominecith Phone 1.11.0
+# Nicominecith Phone 1.12.0
 
 ## Twitch-Chat-Erweiterungen
 
 - Twitch-Nachrichten zeigen den Display-Namen und die vom Sender gewählte Chat-Farbe.
 - BTTV- und 7TV-Emote-Kataloge werden für globale und kanalbezogene Emotes geladen.
 - Ein Emote-Auswahlschirm fügt Emote-Codes direkt in die Nachricht ein. Die Codes werden im Minecraft-Chat aktuell als Text angezeigt.
-- Eine Medien-Seite öffnet den Stream, Clips und VODs des verbundenen Kanals im Browser.
+- Twitch enthält eine Ingame-Suche und Kanalprofile mit Live-Status, Kategorie, Titel und Zuschauerzahl.
+- Aus einem Profil lässt sich der Chat-Kanal wechseln, ohne Minecraft zu verlassen.
 - Der Twitch-Chat bleibt im Telefon und im bearbeitbaren HUD-Overlay verfügbar.
 - Hintergrund und Lizenzentscheidung zu den bereitgestellten Chatty- und Twitch-Java-API-Archiven stehen in `TWITCH-INTEGRATION.md`.
 
@@ -17,8 +18,9 @@
 - Bestehende Sperrbildschirm-, Animations-, Uhr-, Gehäuse-, Wallpaper- und Download-Optionen bleiben verfügbar.
 - Taste R oder „Ausrichtung“ dreht das Handy zwischen Hoch- und Querformat.
 - Der Dreh-Keybind erkennt den aktiven Telefonbildschirm ohne Minecraft-interne Screen-Felder.
-- Querformat-Twitch zeigt Chat sowie Stream-, Clips- und Video-Schaltflächen. Diese drei Medien öffnen Twitch im Systembrowser.
-- Die Schaltfläche „7TV/BTTV“ öffnet den Kanal im Browser. Emotes aus Browser-Erweiterungen werden nicht im Minecraft-eigenen Chat gerendert.
+- Twitch-Suche und Profile laufen im Minecraft-Telefon. Der externe Browser wird von der Twitch-App nur für den Device-Code-Login geöffnet.
+- Twitch-Streams, Clips, VODs und Twitch-Webnavigation laufen über MCEF direkt in Minecraft, nicht in einem externen Browserfenster.
+- MCEF Modern muss zusätzlich zur Phone-Mod installiert sein. Der MCEF-Erststart lädt die passenden Chromium-Dateien herunter.
 
 ## Twitch Login
 
@@ -30,7 +32,7 @@
 
 - Die Twitch-Karte bleibt als kameragebundene schwebende Karte beim Laufen sichtbar.
 - Im Twitch-Bildschirm mit „Ansicht“ oder in Einstellungen zwischen Hologramm, kompaktem Overlay und Aus umschalten.
-- Das Streamvideo öffnet sich im Browser; Minecraft rendert in dieser Mod keine Twitch-Videofläche.
+- Für den Ingame-Twitch-Player muss MCEF Modern installiert sein.
 
 ## NoRisk Client
 
