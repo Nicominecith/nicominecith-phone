@@ -16,6 +16,8 @@ def fabric_api():
 for f in pathlib.Path('src/main/java').rglob('*.java'):
     s = f.read_text(encoding='utf-8')
     if v < (26, 4):
+        s = s.replace('HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), TwitchOverlay::render);',
+                      'HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), (graphics, deltaTracker) -> render(graphics));')
         g = 'GuiGraphics' if old else 'GuiGraphicsExtractor'
         name = 'render' if old else 'extractRenderState'
         s = re.sub(r'public void extractRenderState\(GuiGraphicsExtractor (\w+)\)',

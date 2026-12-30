@@ -14,8 +14,7 @@ final class TwitchOverlay {
 
     static void register(Store settings) {
         store = settings;
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"),
-            (graphics, deltaTracker) -> render(graphics));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), TwitchOverlay::render);
     }
 
     static TwitchChat chat() { return chat; }
