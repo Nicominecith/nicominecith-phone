@@ -12,11 +12,11 @@ public class PhoneMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nicophone", "main"));
-        var open = key("open", InputConstants.P, category);
-        var twitch = key("twitch", InputConstants.O, category);
-        var store = key("store", InputConstants.J, category);
-        var calc = key("calc", InputConstants.H, category);
-        var messages = key("messages", InputConstants.N, category);
+        var open = key("open", InputConstants.KEY_P, category);
+        var twitch = key("twitch", InputConstants.KEY_O, category);
+        var store = key("store", InputConstants.KEY_J, category);
+        var calc = key("calc", InputConstants.KEY_H, category);
+        var messages = key("messages", InputConstants.KEY_N, category);
         var data = new Store(FabricLoader.getInstance().getConfigDir());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));

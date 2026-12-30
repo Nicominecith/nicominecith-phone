@@ -24,3 +24,23 @@ jobs:
           name: nicominecith-phone-${{ matrix.mc }}
           path: build/libs/*.jar
           if-no-files-found: error
+
+  release:
+    name: Release erstellen
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: jars, merge-multiple: true }
+      - name: Release veroeffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f jars/*-sources.jar
+          gh release create "v1.5.0-build.${{ github.run_number }}" jars/*.jar \
+            --title "Nicominecith Phone 1.5.0 (Build ${{ github.run_number }})" \
+            --notes-file RELEASE_NOTES.md --target "${{ github.sha }}" --latest

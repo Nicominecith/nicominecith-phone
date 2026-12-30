@@ -12,7 +12,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 
 class PhoneScreen extends Screen {
     enum Page { LOCK, HOME, TWITCH, WALLPAPER, NOTES, INFO, MESSAGES, CALC }
@@ -52,8 +52,7 @@ class PhoneScreen extends Screen {
                 if (chat == null) button("Chat verbinden", 14, 212, 132, this::connect);
                 else {
                     button("Senden", 14, 212, 62, () -> { chat.send(input.getValue()); input.setValue(""); });
-                    button("Stream ▶", 84, 212, 62, () -> Util.getPlatform()
-                        .openUri(URI.create("https://www.twitch.tv/" + store.get("twitch.channel"))));
+                    button("Stream ▶", 84, 212, 62, () -> Blaze3D.openUri(URI.create("https://www.twitch.tv/" + store.get("twitch.channel"))));
                 }
             }
             case WALLPAPER -> {
@@ -66,7 +65,7 @@ class PhoneScreen extends Screen {
                     String name = files.get(i).getFileName().toString();
                     button(font.plainSubstrByWidth(name, 120), 14, 92 + i * 22, 132, () -> pick(name));
                 }
-                button("Ordner öffnen", 14, 205, 132, () -> Util.getPlatform().openUri(store.walls.toUri()));
+                button("Ordner öffnen", 14, 205, 132, () -> Blaze3D.openUri(store.walls.toUri()));
             }
             case NOTES -> {
                 field(store.get("note"), "Notiz");

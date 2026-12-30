@@ -21,7 +21,8 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = re.sub(r'public void extractRenderState\(GuiGraphicsExtractor (\w+)\)',
                    rf'public void {name}({g} \1, int mouseX, int mouseY, float delta)', s)
         s = re.sub(r'super\.extractRenderState\((\w+)\)', rf'super.{name}(\1, mouseX, mouseY, delta)', s)
-        s = re.sub(r'InputConstants\.([A-Z])\b', r'InputConstants.KEY_\1', s)
+    if v < (26, 3):
+        s = s.replace('com.mojang.blaze3d.Blaze3D', 'net.minecraft.util.Util').replace('Blaze3D.openUri(', 'Util.getPlatform().openUri(')
     if v < (26, 2):
         s = s.replace('.gui.setScreen(', '.setScreen(')
     if old:
@@ -40,7 +41,7 @@ dep = 'modImplementation' if old else 'implementation'
 mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
-version = '1.4.0+{mc}'
+version = '1.5.0+{mc}'
 dependencies {{
     minecraft 'com.mojang:minecraft:{mc}'
     {mappings}
