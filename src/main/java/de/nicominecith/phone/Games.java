@@ -5,11 +5,15 @@ import java.util.*;
 /** Zehn kleine Spiele. */
 final class Games {
     static final String[] NAMES = {"Block Runner", "Snake", "TicTacToe", "Memory", "2048", "Minensucher",
-        "Creeper-Klick", "Lichter aus", "Zahlenraten", "Reaktion"};
+        "Creeper-Klick", "Lichter aus", "Zahlenraten", "Reaktion", "Tetris"};
+    private static final int[][] TETRIS_SHAPES = {
+        {0,0, 1,0, 2,0, 3,0}, {0,0, 1,0, 0,1, 1,1}, {1,0, 0,1, 1,1, 2,1},
+        {0,0, 0,1, 1,1, 2,1}, {2,0, 0,1, 1,1, 2,1}, {1,0, 2,0, 0,1, 1,1}, {0,0, 1,0, 1,1, 2,1}
+    };
     final Random r = new Random();
-    int id, score, t, px, dir, food, guess, lo, hi, first, second;
+    int id, score, t, px, dir, food, guess, lo, hi, first, second, pieceX, pieceY, piece, pieceRotation;
     boolean over;
-    int[] c = new int[25];
+    int[] c = new int[200];
     boolean[] open = new boolean[25];
     final List<int[]> objs = new ArrayList<>();
     final Deque<Integer> snake = new ArrayDeque<>();
@@ -32,6 +36,7 @@ final class Games {
         if (id == 7) for (int i = 0; i < 12; i++) toggle(r.nextInt(25));
         if (id == 8) food = 1 + r.nextInt(100);
         if (id == 9) food = 40 + r.nextInt(60);
+        if (id == 10) newPiece();
     }
 
     void tick() {
@@ -56,6 +61,10 @@ final class Games {
         if (id == 3 && second >= 0 && t > guess) { open[first] = open[second] = false; first = second = -1; }
         if (id == 6 && t % 18 == 0) food = r.nextInt(9);
         if (id == 6 && t > 600) over = true;
+        if (id == 10 && t % 15 == 0 && !over) {
+            if (blocked(pieceX, pieceY + 1, pieceRotation)) lockPiece();
+            else pieceY++;
+        }
     }
 
     /** 0 oben, 1 rechts, 2 unten, 3 links */
@@ -64,6 +73,48 @@ final class Games {
         if (id == 0 && d == 1) px = Math.min(2, px + 1);
         if (id == 1 && (d + 2) % 4 != dir) dir = d;
         if (id == 4) slide(d);
+        if (id == 10) {
+            if (d == 1 && !blocked(pieceX + 1, pieceY, pieceRotation)) pieceX++;
+            if (d == 3 && !blocked(pieceX - 1, pieceY, pieceRotation)) pieceX--;
+            if (d == 0 && !blocked(pieceX, pieceY, (pieceRotation + 1) % 4)) pieceRotation = (pieceRotation + 1) % 4;
+            if (d == 2) { while (!blocked(pieceX, pieceY + 1, pieceRotation)) pieceY++; lockPiece(); }
+        }
+    }
+
+    private int[] pieceCell(int n, int rotation) {
+        int x = TETRIS_SHAPES[piece][n * 2], y = TETRIS_SHAPES[piece][n * 2 + 1];
+        for (int i = 0; i < rotation; i++) { int next = 3 - y; y = x; x = next; }
+        return new int[]{pieceX + x, pieceY + y};
+    }
+
+    private boolean blocked(int x, int y, int rotation) {
+        for (int i = 0; i < 4; i++) {
+            int[] p = pieceCell(i, rotation);
+            int bx = p[0] - pieceX + x, by = p[1] - pieceY + y;
+            if (bx < 0 || bx >= 10 || by >= 20 || (by >= 0 && c[by * 10 + bx] != 0)) return true;
+        }
+        return false;
+    }
+
+    private void newPiece() {
+        piece = r.nextInt(TETRIS_SHAPES.length); pieceX = 3; pieceY = 0; pieceRotation = 0;
+        if (blocked(pieceX, pieceY, pieceRotation)) over = true;
+    }
+
+    private void lockPiece() {
+        for (int i = 0; i < 4; i++) {
+            int[] p = pieceCell(i, pieceRotation);
+            if (p[1] >= 0 && p[1] < 20 && p[0] >= 0 && p[0] < 10) c[p[1] * 10 + p[0]] = piece + 1;
+        }
+        for (int row = 19; row >= 0; row--) {
+            boolean full = true;
+            for (int col = 0; col < 10; col++) if (c[row * 10 + col] == 0) { full = false; break; }
+            if (full) {
+                for (int y = row; y > 0; y--) System.arraycopy(c, (y - 1) * 10, c, y * 10, 10);
+                Arrays.fill(c, 0, 10, 0); score += 100; row++;
+            }
+        }
+        newPiece();
     }
 
     private void spawn() {
@@ -181,6 +232,22 @@ final class Games {
             16, 50, 120, 90, t < food ? 0xFFB03030 : 0xFF3FA34D, () -> {
                 if (!over) { score = t < food ? -1 : t - food; over = true; }
             });
+        if (id == 10) {
+            int cell = 7, left = 41, top = 27;
+            u.rect(left - 2, top - 2, 74, 144, 0xFF101018);
+            for (int row = 0; row < 20; row++) for (int col = 0; col < 10; col++) {
+                int value = c[row * 10 + col];
+                u.rect(left + col * cell, top + row * cell, cell - 1, cell - 1, value == 0 ? 0xFF292930 : tetrisColor(value));
+            }
+            if (!over) for (int i = 0; i < 4; i++) {
+                int[] p = pieceCell(i, pieceRotation);
+                if (p[1] >= 0) u.rect(left + p[0] * cell, top + p[1] * cell, cell - 1, cell - 1, tetrisColor(piece + 1));
+            }
+            u.button("←", 7, 176, 27, 18, 0xFF3A3A40, () -> move(3));
+            u.button("↻", 37, 176, 27, 18, 0xFF3A3A40, () -> move(0));
+            u.button("↓", 67, 176, 27, 18, 0xFF3A3A40, () -> move(2));
+            u.button("→", 97, 176, 27, 18, 0xFF3A3A40, () -> move(1));
+        }
         if (id < 2 || id == 4) {
             u.button("<", 20, 182, 26, 16, 0xFF55555C, () -> move(3));
             u.button("^", 49, 182, 26, 16, 0xFF55555C, () -> move(0));
@@ -188,5 +255,12 @@ final class Games {
             u.button(">", 107, 182, 26, 16, 0xFF55555C, () -> move(1));
         }
         u.button(over ? "Nochmal" : "Neustart", 40, 201, 72, 16, 0xFF2D6CDF, this::reset);
+    }
+
+    private int tetrisColor(int value) {
+        return switch (value) {
+            case 1 -> 0xFF42C9D8; case 2 -> 0xFFE6D84A; case 3 -> 0xFFB05BE0;
+            case 4 -> 0xFF5BCC66; case 5 -> 0xFF4F74DF; case 6 -> 0xFFDE8846; default -> 0xFFE04A5A;
+        };
     }
 }

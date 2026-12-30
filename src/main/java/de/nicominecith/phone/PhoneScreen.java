@@ -5,17 +5,21 @@ import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.Blaze3D;
 
 class PhoneScreen extends Screen {
-    enum Page { LOCK, HOME, TWITCH, WALLPAPER, NOTES, INFO, MESSAGES, CALC }
+    enum Page { LOCK, HOME, TWITCH, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC }
 
     private int W = 160, H = 260;
 
@@ -27,12 +31,20 @@ class PhoneScreen extends Screen {
     private int x, y;
     private boolean authButtonLogin;
     private static volatile PhoneScreen activePhone;
+    private static final int PAINT_COLS = 30, PAINT_ROWS = 20;
+    private final int[] paintPixels = new int[PAINT_COLS * PAINT_ROWS];
+    private final int[] paintColors = {0xFF202024, 0xFFFFFFFF, 0xFFE44848, 0xFF39A96B, 0xFF4387E8, 0xFFF2C14E};
+    private int paintColor = 0xFF202024;
+    private boolean painting;
 
     PhoneScreen(Page page) {
         super(Component.literal("Nicominecith Phone"));
         this.page = page;
+        Arrays.fill(paintPixels, 0xFFFFFFFF);
         if (page == Page.TWITCH) this.chat = TwitchOverlay.chat();
     }
+
+    static void deactivate() { activePhone = null; }
 
     @Override
     protected void init() {
@@ -92,6 +104,22 @@ class PhoneScreen extends Screen {
             case NOTES -> {
                 field(store.get("note"), "Notiz");
                 button("Speichern", 30, wide ? 130 : 212, 100, () -> store.set("note", input.getValue()));
+            }
+            case TEXT -> {
+                field("", "Nachricht schreiben");
+                input.setMaxLength(180);
+                button("Senden", 30, wide ? 130 : 212, 100, this::sendLocalText);
+            }
+            case PAINT -> {
+                button("Leeren", wide ? 72 : 14, wide ? 140 : 178, wide ? 64 : 58,
+                    () -> Arrays.fill(paintPixels, 0xFFFFFFFF));
+                button("PNG speichern", wide ? 142 : 78, wide ? 140 : 178, wide ? 100 : 68,
+                    this::savePaint);
+            }
+            case CAMERA -> {
+                button("Foto aufnehmen", 14, wide ? 130 : 190, wide ? 150 : 132, this::capturePhoto);
+                button("Screenshots", wide ? 172 : 14, wide ? 130 : 212, wide ? 74 : 132,
+                    () -> Blaze3D.openUri(FabricLoader.getInstance().getGameDir().resolve("screenshots").toUri()));
             }
             case INFO -> { }
             case MESSAGES -> {
@@ -195,6 +223,45 @@ class PhoneScreen extends Screen {
         store.set("wallpaper", wallpaper);
     }
 
+    private void sendLocalText() {
+        String message = input.getValue().trim().replace('\n', ' ').replace('\r', ' ');
+        if (message.isEmpty()) return;
+        List<String> lines = new ArrayList<>();
+        if (!store.get("text.history").isBlank()) lines.addAll(Arrays.asList(store.get("text.history").split("\\n")));
+        lines.add("Du: " + message);
+        while (lines.size() > 30) lines.remove(0);
+        store.set("text.history", String.join("\n", lines));
+        input.setValue("");
+    }
+
+    private void savePaint() {
+        try {
+            BufferedImage image = new BufferedImage(PAINT_COLS, PAINT_ROWS, BufferedImage.TYPE_INT_ARGB);
+            image.setRGB(0, 0, PAINT_COLS, PAINT_ROWS, paintPixels, 0, PAINT_COLS);
+            Path file = store.dir.resolve("paint.png");
+            ImageIO.write(image, "png", file.toFile());
+            result = "Gespeichert: config/nicophone/paint.png";
+        } catch (Exception e) {
+            result = "Bild konnte nicht gespeichert werden";
+        }
+    }
+
+    private void capturePhoto() {
+        Screenshot.grab(minecraft, false);
+        result = "Foto im Minecraft-Screenshot-Ordner gespeichert";
+    }
+
+    private int paintCellW() { return W > H ? 7 : 4; }
+    private int paintCellH() { return W > H ? 4 : 5; }
+    private int paintLeft() { return x + (W - PAINT_COLS * paintCellW()) / 2; }
+    private int paintTop() { return y + (W > H ? 36 : 42); }
+    private void paintAt(double mx, double my) {
+        int col = (int) ((mx - paintLeft()) / paintCellW());
+        int row = (int) ((my - paintTop()) / paintCellH());
+        if (col >= 0 && col < PAINT_COLS && row >= 0 && row < PAINT_ROWS)
+            paintPixels[row * PAINT_COLS + col] = paintColor;
+    }
+
     void rotate() {
         store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
         rebuildWidgets();
@@ -227,6 +294,47 @@ class PhoneScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (page == Page.PAINT) {
+            if (super.mouseClicked(event, doubleClick)) return true;
+            int paletteTop = y + (W > H ? 118 : 154);
+            int paletteX = W > H ? x + 14 : x + 10;
+            int paletteStep = W > H ? 38 : 23;
+            int paletteWidth = W > H ? 32 : 20;
+            if (event.y() >= paletteTop && event.y() < paletteTop + 18) {
+                int index = (int) (event.x() - paletteX) / paletteStep;
+                int within = (int) (event.x() - paletteX) % paletteStep;
+                if (index >= 0 && index < paintColors.length && within < paletteWidth) {
+                    paintColor = paintColors[index];
+                    return true;
+                }
+            }
+            if (event.x() >= paintLeft() && event.x() < paintLeft() + PAINT_COLS * paintCellW()
+                && event.y() >= paintTop() && event.y() < paintTop() + PAINT_ROWS * paintCellH()) {
+                painting = true;
+                paintAt(event.x(), event.y());
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (page == Page.PAINT && painting) {
+            paintAt(event.x(), event.y());
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (page == Page.PAINT && painting) { painting = false; return true; }
+        return super.mouseReleased(event);
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         Ui ui = new Ui() {
             public void rect(int rx, int ry, int w, int h, int c) { g.fill(x + rx, y + ry, x + rx + w, y + ry + h, c); }
@@ -253,6 +361,43 @@ class PhoneScreen extends Screen {
             case NOTES -> {
                 g.centeredText(font, "Notizen", x + W / 2, y + 24, 0xFFFFFFFF);
                 drawWrapped(g, List.of(store.get("note")), y + 42, y + (W > H ? 104 : 184));
+            }
+            case TEXT -> {
+                g.centeredText(font, "Text", x + W / 2, y + 24, 0xFFFFFFFF);
+                List<String> lines = store.get("text.history").isBlank() ? List.of("Nachrichten erscheinen hier.")
+                    : Arrays.asList(store.get("text.history").split("\\n"));
+                int lineY = y + 46;
+                int maxY = y + (W > H ? 104 : 180);
+                for (String line : lines.subList(Math.max(0, lines.size() - Math.max(1, (maxY - lineY) / 22)), lines.size())) {
+                    g.fill(x + 12, lineY - 3, x + W - 12, lineY + 16, 0xFF376A59);
+                    String shown = font.plainSubstrByWidth(line, W - 32);
+                    g.text(font, shown, x + 18, lineY, 0xFFFFFFFF);
+                    lineY += 22;
+                }
+            }
+            case PAINT -> {
+                int cellW = paintCellW(), cellH = paintCellH();
+                int left = paintLeft(), top = paintTop();
+                g.fill(left - 2, top - 2, left + PAINT_COLS * cellW + 2, top + PAINT_ROWS * cellH + 2, 0xFF111116);
+                for (int row = 0; row < PAINT_ROWS; row++) for (int col = 0; col < PAINT_COLS; col++)
+                    g.fill(left + col * cellW, top + row * cellH, left + (col + 1) * cellW, top + (row + 1) * cellH,
+                        paintPixels[row * PAINT_COLS + col]);
+                for (int i = 0; i < paintColors.length; i++) {
+                    int bx = x + (W > H ? 14 + i * 38 : 10 + i * 23);
+                    int bw = W > H ? 32 : 20;
+                    int by = y + (W > H ? 118 : 154);
+                    if (paintColors[i] == paintColor) g.fill(bx - 2, by - 2, bx + bw + 2, by + 18, 0xFFFFFFFF);
+                    g.fill(bx, by, bx + bw, by + 16, paintColors[i]);
+                }
+            }
+            case CAMERA -> {
+                g.centeredText(font, "Kamera", x + W / 2, y + 24, 0xFFFFFFFF);
+                int top = y + (W > H ? 38 : 42), bottom = y + (W > H ? 116 : 176);
+                g.fill(x + 14, top, x + W - 14, bottom, 0xFF1E2A2B);
+                for (int i = 1; i < 3; i++) g.fill(x + 14 + (W - 28) * i / 3, top, x + 15 + (W - 28) * i / 3, bottom, 0x447FFFFFFF);
+                for (int i = 1; i < 3; i++) g.fill(x + 14, top + (bottom - top) * i / 3, x + W - 14, top + 1 + (bottom - top) * i / 3, 0x447FFFFFFF);
+                g.centeredText(font, minecraft.player == null ? "Keine Welt geöffnet" : "Live-Sucher", x + W / 2, bottom - 14, 0xFFFFFFFF);
+                if (!result.isBlank()) g.centeredText(font, result, x + W / 2, bottom + 8, 0xFFBBE8C4);
             }
             case MESSAGES, CALC -> {
                 g.centeredText(font, page == Page.CALC ? "Rechner" : "Nachrichten", x + W / 2, y + 24, 0xFFFFFFFF);

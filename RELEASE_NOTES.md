@@ -46,4 +46,9 @@ Wallpaper: PNG/JPG nach `config/nicophone/wallpapers` kopieren.
 - Twitch-Overlay in Einstellungen über „Chat Overlay bearbeiten“ direkt im Spiel ziehen; Größe und Deckkraft lassen sich dort ändern.
 - App-Icon etwa eine halbe Sekunde gedrückt halten, um App-Info zu öffnen. Installierte Store-Apps lassen sich dort öffnen oder löschen; System-Apps bleiben installiert.
 - Laufende Store-Downloads haben jetzt „Abbrechen“; „Downloads zurücksetzen“ beendet ebenfalls alle laufenden Downloads.
-- Die App-Kacheln zeigen zusätzlich ein gut lesbares Zeichen, wenn ein Resource Pack die kleinen Pixelmuster schwer erkennbar macht.
+- Die App-Kacheln verwenden eigene Pixel-Icons ohne zusätzliche Buchstaben-Überlagerung.
+- Paint bietet ein Pixel-Leinwand, Farbauswahl und PNG-Speichern unter `config/nicophone/paint.png`.
+- Kamera bietet einen Sucher und speichert Fotos im Minecraft-Screenshot-Ordner.
+- Text speichert lokale Textzeilen im Telefon.
+- Tetris ist als weiteres herunterladbares Spiel im Store verfügbar.
+- R dreht den aktuell geöffneten Telefonbildschirm; ein späterer Druck kann keinen alten App-Bildschirm mehr umstellen.

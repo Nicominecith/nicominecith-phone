@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 /** Homescreen, Playcraft Store und Apps. */
 class AppScreen extends Screen implements Ui {
     private static final String[] BASE = {"Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr",
-        "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen"};
+        "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text"};
     private static final String[] DOCK = {"Telefon", "Nachrichten", "Rechner", "Einstellungen"};
     private static final String[] EXTRA = {"Nether", "Wegpunkte", "Werkzeug"};
     private static final Map<String, Long> DOWNLOADS = new HashMap<>();
@@ -36,6 +36,7 @@ class AppScreen extends Screen implements Ui {
     AppScreen(Store store) {
         super(Component.literal("Nicominecith Phone"));
         this.store = store;
+        PhoneScreen.deactivate();
     }
 
     /** Handy aus der Tasche holen, optional gesperrt oder direkt in einer App. */
@@ -87,6 +88,9 @@ class AppScreen extends Screen implements Ui {
             case "Notizen" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.NOTES));
             case "Nachrichten" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.MESSAGES));
             case "Wallpaper" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.WALLPAPER));
+            case "Paint" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.PAINT));
+            case "Kamera" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.CAMERA));
+            case "Text" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.TEXT));
             default -> { app = name; scroll = 0; appAt = System.currentTimeMillis(); }
         }
     }
@@ -123,7 +127,10 @@ class AppScreen extends Screen implements Ui {
         y += (int) ((1 - ease) * height);
         x += (int) ((1 - ease) * 90);
         Skin.frame(this, store, -8, -18, 168, 260);
-        if (game == null && (locked || app.isEmpty())) Wallpaper.draw(this, store, 0, -12);
+        if (game == null) {
+            Wallpaper.draw(this, store, 0, -12);
+            if (!locked && !app.isEmpty()) rect(0, -12, 152, 248, 0xA8101118);
+        }
         // Statusleiste: Uhr, Empfang, Akku
         text(Skin.time(store), 24, -9, 0xFFFFFFFF);
         rect(56, -10, 40, 9, 0xFF000000);
@@ -147,10 +154,15 @@ class AppScreen extends Screen implements Ui {
 
     private void lockScreen() {
         zones.clear();
-        text(Skin.time(store), 76, 50, 0xFFFFFFFF);
-        text(LocalDate.now().toString(), 76, 66, 0xFFDDDDDD);
-        int bob = (int) (Math.sin(System.currentTimeMillis() / 200.0) * 3);
-        button("Entsperren", 26, 170 + bob, 100, 22, 0xFF3B7D3A, () -> { locked = false; appAt = System.currentTimeMillis(); });
+        rect(10, 21, 132, 174, 0x44101420);
+        text(Skin.time(store), 76, 58, 0xFFFFFFFF);
+        text(LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)),
+            76, 76, 0xFFEEEEEE);
+        rect(70, 105, 12, 11, 0xFFE9EFF7);
+        rect(66, 115, 20, 17, 0xFFE9EFF7);
+        text("Dein Handy", 76, 147, 0xFFE9EFF7);
+        text("Tippe zum Entsperren", 76, 164, 0xFFCCCCCC);
+        button("Entsperren", 26, 182, 100, 22, 0xFF3B7D3A, () -> { locked = false; appAt = System.currentTimeMillis(); });
     }
 
     private void appIcon(String name, int bx, int by, boolean label) {

@@ -21,6 +21,10 @@ final class Icons {
         Map.entry("Twitch", i(0x7D4CDB, "FF81A5A5810E1810")),
         Map.entry("Wallpaper", i(0x2E8B57, "FF81859DA1D3FFFF")),
         Map.entry("Einstellungen", i(0x70707A, "185A3CE7E73C5A18")),
+        Map.entry("Paint", i(0xE94F85, "183C7E7E3C181818")),
+        Map.entry("Kamera", i(0x526B83, "3C7EFFFFC3C3FF7E")),
+        Map.entry("Text", i(0xE3D675, "FF81BDA5A5BD81FF")),
+        Map.entry("Tetris", i(0x6A50C8, "0C0C3C3C0C0C3C3C")),
         Map.entry("Nether", i(0x8B1E1E, "7E5A424242425A7E")),
         Map.entry("Wegpunkte", i(0xE0662F, "3C7E66667E3C1818")),
         Map.entry("Werkzeug", i(0x4A6FA5, "788CC6450B101020")),
@@ -47,26 +51,5 @@ final class Icons {
             for (int col = 0; col < 8; col++)
                 if ((line & 128 >> col) != 0) u.rect(x + 4 + col * px, y + 4 + row * px, px, px, 0xFFFFFFFF);
         }
-        // Keep every icon recognizable even with resource packs or tiny GUI scales
-        // that make the 8x8 pixel mark hard to see.
-        String mark = switch (name) {
-            case "Store" -> "$";
-            case "Telefon" -> "P";
-            case "Nachrichten" -> "M";
-            case "Notizen" -> "N";
-            case "Rechner" -> "=";
-            case "Uhr" -> "U";
-            case "Kalender" -> "K";
-            case "Wetter" -> "W";
-            case "Kompass" -> "+";
-            case "Twitch" -> "T";
-            case "Wallpaper" -> "W";
-            case "Einstellungen" -> "E";
-            case "Nether" -> "N";
-            case "Wegpunkte" -> "W";
-            case "Werkzeug" -> "X";
-            default -> name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
-        };
-        u.text(mark, x + size / 2, y + size / 2 - 5, 0xFFFFFFFF);
     }
 }
