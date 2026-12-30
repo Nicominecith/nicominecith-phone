@@ -68,7 +68,7 @@ dependencies {{
     {mappings}
     {dep} 'net.fabricmc:fabric-loader:0.20.1'
     {dep} 'net.fabricmc.fabric-api:fabric-api:{fabric_api()}'
-    modImplementation 'net.dimaskama:mcef-modern:{mcef_modern()}'
+    {dep} 'net.dimaskama:mcef-modern:{mcef_modern()}'
 }}
 tasks.withType(JavaCompile).configureEach {{ options.release = {java}; options.encoding = 'UTF-8' }}
 processResources {{ inputs.property 'version', version; filesMatching('fabric.mod.json') {{ expand 'version': version }} }}
