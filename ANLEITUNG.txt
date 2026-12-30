@@ -1,4 +1,4 @@
-Nicominecith Phone 1.10.0
+Nicominecith Phone 1.11.0
 
 Projekt auf GitHub aktualisieren (Bazzite/Linux):
   cd ~/Downloads/Nicominecith-Phone-1.9

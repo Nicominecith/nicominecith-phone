@@ -9,12 +9,18 @@ import java.util.concurrent.CompletionStage;
 /** Twitch-Chat über IRC. Ohne Token nur lesen, mit Token auch schreiben. */
 final class TwitchChat implements WebSocket.Listener {
     private final List<String> lines = new ArrayList<>();
+    private final Map<String, Integer> userColors = new HashMap<>();
     private final StringBuilder buffer = new StringBuilder();
     private volatile WebSocket socket;
     private volatile boolean closed;
     private String channel = "", user = "";
 
     synchronized List<String> lines() { return List.copyOf(lines); }
+    synchronized int colorForLine(String line) {
+        int colon = line.indexOf(':');
+        if (colon > 0) return userColors.getOrDefault(line.substring(0, colon).toLowerCase(Locale.ROOT), 0xFFF0F0F0);
+        return 0xFFBBBBBB;
+    }
 
     private synchronized void add(String line) {
         lines.add(line);
@@ -35,7 +41,8 @@ final class TwitchChat implements WebSocket.Listener {
                 if (error != null) { add("Verbindung fehlgeschlagen"); return; }
                 if (closed) { ws.abort(); return; }
                 String pass = auth ? "PASS oauth:" + token.trim().replace("oauth:", "") + "\r\n" : "";
-                ws.sendText(pass + "NICK " + nick + "\r\nJOIN #" + channel + "\r\n", true)
+                ws.sendText("CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership\r\n" + pass
+                    + "NICK " + nick + "\r\nJOIN #" + channel + "\r\n", true)
                   .thenAccept(s -> socket = s);
             });
         return true;
@@ -70,12 +77,35 @@ final class TwitchChat implements WebSocket.Listener {
     }
 
     private void handle(String raw) {
-        int msg = raw.indexOf(" PRIVMSG #"), bang = raw.indexOf('!');
+        String display = "";
+        int color = 0xFFF0F0F0;
+        String message = raw;
+        if (raw.startsWith("@")) {
+            int space = raw.indexOf(' ');
+            if (space > 0) {
+                String tags = raw.substring(1, space);
+                message = raw.substring(space + 1);
+                for (String tag : tags.split(";")) {
+                    int eq = tag.indexOf('=');
+                    if (eq < 0) continue;
+                    String key = tag.substring(0, eq), value = tag.substring(eq + 1);
+                    if (key.equals("display-name")) display = value;
+                    if (key.equals("color") && value.matches("#[0-9A-Fa-f]{6}"))
+                        color = 0xFF000000 | Integer.parseInt(value.substring(1), 16);
+                }
+            }
+        }
+        int msg = message.indexOf(" PRIVMSG #"), bang = message.indexOf('!');
         if (msg > 0 && bang > 1) {
-            int text = raw.indexOf(" :", msg);
-            if (text > 0) add(raw.substring(1, bang) + ": " + raw.substring(text + 2));
-        } else if (raw.contains(" 366 ")) add("Verbunden!");
-        else if (raw.contains(" NOTICE ")) add(raw.substring(raw.lastIndexOf(" :") + 2));
+            int text = message.indexOf(" :", msg);
+            if (text > 0) {
+                String login = message.substring(1, bang).toLowerCase(Locale.ROOT);
+                String name = display.isBlank() ? message.substring(1, bang) : display;
+                synchronized (this) { userColors.put(login, color); userColors.put(name.toLowerCase(Locale.ROOT), color); }
+                add(name + ": " + message.substring(text + 2));
+            }
+        } else if (message.contains(" 366 ")) add("Verbunden!");
+        else if (message.contains(" NOTICE ")) add(message.substring(message.lastIndexOf(" :") + 2));
     }
 
     @Override

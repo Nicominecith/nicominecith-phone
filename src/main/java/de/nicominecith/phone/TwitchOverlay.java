@@ -105,7 +105,8 @@ final class TwitchOverlay {
         for (int i = 0; i < visible; i++) {
             String line = lines.get(lines.size() - visible + i);
             String clipped = mc.font.plainSubstrByWidth(line, panelWidth - 12);
-            graphics.text(mc.font, clipped, left + 6, top + headerHeight + 4 + i * 10 * scale / 100, 0xFFF0F0F0);
+            graphics.text(mc.font, clipped, left + 6, top + headerHeight + 4 + i * 10 * scale / 100,
+                active == null ? 0xFFF0F0F0 : active.colorForLine(line));
         }
     }
 }

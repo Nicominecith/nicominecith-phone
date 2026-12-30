@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.Blaze3D;
 
 class PhoneScreen extends Screen {
-    enum Page { LOCK, HOME, TWITCH, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC }
+    enum Page { LOCK, HOME, TWITCH, TWITCH_MEDIA, EMOTES, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC }
 
     private int W = 160, H = 260;
 
@@ -29,6 +29,7 @@ class PhoneScreen extends Screen {
     private EditBox input, target;
     private String result = "";
     private int x, y;
+    private int emotePage;
     private boolean authButtonLogin;
     private static volatile PhoneScreen activePhone;
     private static final int PAINT_COLS = 30, PAINT_ROWS = 20;
@@ -68,25 +69,56 @@ class PhoneScreen extends Screen {
             }
             case TWITCH -> {
                 boolean landscape = W > H;
-                fieldAt(chat == null ? store.get("twitch.channel") : "", chat == null ? "Kanalname" : "Nachricht",
+                fieldAt(chat == null ? store.get("twitch.channel") : store.get("twitch.draft"), chat == null ? "Kanalname" : "Nachricht",
                     14, landscape ? 111 : 190, landscape ? 232 : 132);
+                if (chat != null) store.set("twitch.draft", "");
                 authButtonLogin = !TwitchOAuth.loggedIn(store);
                 if (chat == null) button(authButtonLogin ? "Mit Twitch anmelden" : "Chat verbinden", 14,
                     landscape ? 136 : 212, landscape ? 112 : 132, this::connect);
                 else {
-                    button("Senden", 14, landscape ? 136 : 212, landscape ? 48 : 46,
-                        () -> { chat.send(input.getValue()); input.setValue(""); });
-                    button("Edit", landscape ? 68 : 114, landscape ? 136 : 212, landscape ? 40 : 32,
-                        () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
+                    button("Senden", 14, landscape ? 136 : 212, landscape ? 48 : 40,
+                        () -> { chat.send(input.getValue()); input.setValue(""); store.set("twitch.draft", ""); });
+                    button("Emotes", landscape ? 68 : 58, landscape ? 136 : 212, landscape ? 52 : 44, this::openEmotes);
+                    if (landscape) button("Overlay", 124, 136, 48, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
+                    button(landscape ? "Medien" : "Mehr", landscape ? 176 : 106, landscape ? 136 : 212,
+                        landscape ? 54 : 40, () -> open(Page.TWITCH_MEDIA));
                 }
                 if (landscape) {
                     button("Stream", 14, 25, 52, () -> openChannelPage(""));
                     button("Clips", 72, 25, 52, () -> openChannelPage("/clips"));
                     button("Videos", 130, 25, 58, () -> openChannelPage("/videos"));
-                    button("7TV/BTTV", 194, 25, 52, () -> openChannelPage(""));
-                } else if (chat != null) {
-                    button("Stream ▶", 64, 212, 48, () -> openChannelPage(""));
+                    button("Emotes", 194, 25, 52, this::openEmotes);
                 }
+            }
+            case TWITCH_MEDIA -> {
+                boolean landscape = W > H;
+                button("Stream öffnen", 14, landscape ? 48 : 54, landscape ? 70 : 132, () -> openChannelPage(""));
+                button("Clips öffnen", landscape ? 94 : 14, landscape ? 48 : 80, landscape ? 70 : 132, () -> openChannelPage("/clips"));
+                button("Videos öffnen", landscape ? 174 : 14, landscape ? 48 : 106, landscape ? 70 : 132, () -> openChannelPage("/videos"));
+                button("Zurück", landscape ? 94 : 30, landscape ? 112 : 212, landscape ? 70 : 100, () -> open(Page.TWITCH));
+            }
+            case EMOTES -> {
+                List<TwitchEmotes.Emote> available = TwitchEmotes.list();
+                int columns = wide ? 4 : 2;
+                int capacity = wide ? 16 : 18;
+                int start = emotePage * capacity;
+                for (int i = 0; i < Math.min(capacity, available.size() - start); i++) {
+                    TwitchEmotes.Emote emote = available.get(start + i);
+                    int column = i % columns, row = i / columns;
+                    int bw = wide ? 56 : 64;
+                    int bx = 10 + column * (wide ? 60 : 70);
+                    int by = 42 + row * 20;
+                    button(font.plainSubstrByWidth(emote.name(), bw - 6), bx, by, bw, () -> {
+                        store.set("twitch.draft", store.get("twitch.draft") + emote.name() + " ");
+                        open(Page.TWITCH);
+                    });
+                }
+                int pageCount = Math.max(1, (available.size() + capacity - 1) / capacity);
+                button("<", wide ? 14 : 14, wide ? 132 : 232, wide ? 42 : 38,
+                    () -> emotePage = Math.floorMod(emotePage - 1, pageCount));
+                button("Zurück", wide ? 94 : 58, wide ? 132 : 232, wide ? 70 : 42, () -> open(Page.TWITCH));
+                button(">", wide ? 188 : 108, wide ? 132 : 232, wide ? 42 : 38,
+                    () -> emotePage = (emotePage + 1) % pageCount);
             }
             case WALLPAPER -> {
                 for (int i = 0; i < 4; i++) {
@@ -188,6 +220,7 @@ class PhoneScreen extends Screen {
             if (!next.connect(channel, login, token)) { result = "Chat konnte nicht verbunden werden"; return; }
             chat = next;
             TwitchOverlay.setChat(next);
+            TwitchEmotes.load(channel, token);
             input = null;
             rebuildWidgets();
         }));
@@ -280,6 +313,12 @@ class PhoneScreen extends Screen {
         Blaze3D.openUri(URI.create("https://www.twitch.tv/" + channel + suffix));
     }
 
+    private void openEmotes() {
+        store.set("twitch.draft", input == null ? "" : input.getValue());
+        emotePage = 0;
+        open(Page.EMOTES);
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (input != null && input.isFocused() && event.isConfirmation()) {
@@ -357,6 +396,19 @@ class PhoneScreen extends Screen {
             }
             case HOME -> g.centeredText(font, "Nicominecith Phone", x + W / 2, y + 28, 0xFFFFFFFF);
             case TWITCH -> drawChat(g);
+            case TWITCH_MEDIA -> {
+                g.centeredText(font, "Twitch Medien", x + W / 2, y + 24, 0xFFFFFFFF);
+                g.centeredText(font, "Stream, Clips und VODs", x + W / 2, y + 35, 0xFFDDDDDD);
+            }
+            case EMOTES -> {
+                g.centeredText(font, "BTTV + 7TV Emotes", x + W / 2, y + 23, 0xFFFFFFFF);
+                int capacity = W > H ? 16 : 18;
+                int pages = Math.max(1, (TwitchEmotes.list().size() + capacity - 1) / capacity);
+                g.centeredText(font, TwitchEmotes.status() + "   " + (emotePage + 1) + "/" + pages,
+                    x + W / 2, y + 33, 0xFFDDDDDD);
+                if (TwitchEmotes.list().isEmpty())
+                    g.centeredText(font, "Verbinde den Chat, um Emotes zu laden", x + W / 2, y + 68, 0xFFBBBBBB);
+            }
             case WALLPAPER -> g.centeredText(font, "Wallpaper", x + W / 2, y + 24, 0xFFFFFFFF);
             case NOTES -> {
                 g.centeredText(font, "Notizen", x + W / 2, y + 24, 0xFFFFFFFF);
@@ -419,8 +471,26 @@ class PhoneScreen extends Screen {
         g.fill(x + 8, y + top, x + W - 8, y + bottom, 0xCC18181B);
         g.fill(x + 8, y + top, x + W - 8, y + top + 14, 0xFF9146FF);
         g.centeredText(font, chat == null ? "Twitch Login" : "#" + store.get("twitch.channel"), x + W / 2, y + top + 3, 0xFFFFFFFF);
-        if (chat != null) drawWrapped(g, chat.lines(), y + top + 18, y + bottom - 2);
+        if (chat != null) drawTwitchMessages(g, chat.lines(), y + top + 18, y + bottom - 2);
         else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + top + 22, y + bottom - 2);
+    }
+
+    private void drawTwitchMessages(GuiGraphicsExtractor g, List<String> messages, int top, int bottom) {
+        List<String> rows = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        for (String message : messages) {
+            int color = chat.colorForLine(message);
+            while (!message.isEmpty()) {
+                String part = font.plainSubstrByWidth(message, W - 24);
+                if (part.isEmpty()) break;
+                rows.add(part);
+                colors.add(color);
+                message = message.substring(part.length());
+            }
+        }
+        int max = Math.max(0, (bottom - top) / 10);
+        for (int i = Math.max(0, rows.size() - max), line = top; i < rows.size(); i++, line += 10)
+            g.text(font, rows.get(i), x + 12, line, colors.get(i));
     }
 
     /** Bricht Zeilen um und zeigt die neuesten, die hineinpassen. */

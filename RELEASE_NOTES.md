@@ -1,4 +1,13 @@
-# Nicominecith Phone 1.10.0
+# Nicominecith Phone 1.11.0
+
+## Twitch-Chat-Erweiterungen
+
+- Twitch-Nachrichten zeigen den Display-Namen und die vom Sender gewählte Chat-Farbe.
+- BTTV- und 7TV-Emote-Kataloge werden für globale und kanalbezogene Emotes geladen.
+- Ein Emote-Auswahlschirm fügt Emote-Codes direkt in die Nachricht ein. Die Codes werden im Minecraft-Chat aktuell als Text angezeigt.
+- Eine Medien-Seite öffnet den Stream, Clips und VODs des verbundenen Kanals im Browser.
+- Der Twitch-Chat bleibt im Telefon und im bearbeitbaren HUD-Overlay verfügbar.
+- Hintergrund und Lizenzentscheidung zu den bereitgestellten Chatty- und Twitch-Java-API-Archiven stehen in `TWITCH-INTEGRATION.md`.
 
 ## Einstellungen
 

@@ -216,7 +216,7 @@ class AppScreen extends Screen implements Ui {
                     confirmReset = !confirmReset;
                 });
                 text(font.plainSubstrByWidth(store.get("update.status"), 144), 76, 186, 0xFFAAAAAA);
-                text("Nicominecith Phone 1.10.0", 76, 201, 0xFF888899);
+                text("Nicominecith Phone 1.11.0", 76, 201, 0xFF888899);
             }
             case 1 -> {
                 toggle("App-Namen anzeigen", "home.labels", true, 38);
