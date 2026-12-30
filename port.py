@@ -49,6 +49,7 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         if old:
             s = s.replace('net.minecraft.client.renderer.state.gui.BlitRenderState',
                           'net.minecraft.client.gui.render.state.BlitRenderState')
+            s = s.replace('guiRenderState.addGuiElement(', 'guiRenderState.submitGuiElement(')
         if v < (26, 3):
             s = s.replace('com.mojang.renderpearl.api.textures.FilterMode', 'com.mojang.blaze3d.textures.FilterMode')
             s = s.replace('com.mojang.renderpearl.api.textures.GpuTextureView', 'com.mojang.blaze3d.textures.GpuTextureView')
