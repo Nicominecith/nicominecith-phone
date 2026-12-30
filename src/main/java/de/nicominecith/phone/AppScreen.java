@@ -15,7 +15,10 @@ class AppScreen extends Screen implements Ui {
     private static final String[] BASE = {"Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr",
         "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text"};
     private static final String[] DOCK = {"Telefon", "Nachrichten", "Rechner", "Einstellungen"};
-    private static final String[] EXTRA = {"Nether", "Wegpunkte", "Werkzeug"};
+    private static final String[] EXTRA = {"Würfel", "Münzwurf", "Spielzeit", "Ping", "Nether", "Wegpunkte", "Werkzeug"};
+    private static final long STARTED = System.currentTimeMillis();
+    private int dice;
+    private String coin = "";
     private static final Map<String, Long> DOWNLOADS = new HashMap<>();
 
     private record Zone(int x, int y, int w, int h, Runnable action, String appName) {}
@@ -417,6 +420,27 @@ class AppScreen extends Screen implements Ui {
                     text((item.getMaxDamage() - item.getDamageValue()) + " / " + item.getMaxDamage(), 76, line + 11, 0xFF88DD88);
                     line += 28;
                 }
+            }
+            case "Würfel" -> {
+                round(46, 40, 60, 60, 0xFFF0F0F0);
+                text(dice == 0 ? "?" : String.valueOf(dice), 76, 66, 0xFF4040C0);
+                button("Würfeln", 30, 130, 92, 22, 0xFF2D6CDF, () -> dice = 1 + new Random().nextInt(6));
+            }
+            case "Münzwurf" -> {
+                round(46, 40, 60, 60, 0xFFE8B923);
+                text(coin.isEmpty() ? "?" : coin, 76, 66, 0xFFFFFFFF);
+                button("Werfen", 30, 130, 92, 22, 0xFF2D6CDF, () -> coin = new Random().nextBoolean() ? "Kopf" : "Zahl");
+            }
+            case "Spielzeit" -> {
+                long min = (System.currentTimeMillis() - STARTED) / 60000;
+                text("Seit dem ersten Öffnen", 76, 50, 0xFFAAAAAA);
+                text(min / 60 + " h " + min % 60 + " min", 76, 70, 0xFFFFFFFF);
+                if (min >= 120) text("Zeit für eine Pause?", 76, 100, 0xFFFFD60A);
+            }
+            case "Ping" -> {
+                var info = p == null ? null : p.connection.getPlayerInfo(p.getUUID());
+                text("Verbindung zum Server", 76, 50, 0xFFAAAAAA);
+                text(info == null ? "Unbekannt" : info.getLatency() + " ms", 76, 70, 0xFF88DD88);
             }
             default -> { }
         }

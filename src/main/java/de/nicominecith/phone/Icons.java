@@ -9,6 +9,14 @@ final class Icons {
     private static final Icon UNKNOWN = new Icon(0xFF55555F, 0xFFFFFFFF, "");
 
     private static final Map<String, Icon> ALL = Map.ofEntries(
+        Map.entry("Würfel", new Icon(0xFFC0392B, 0xFFC0392B,
+            "............|.##########.|.#aa####aa#.|.#aa####aa#.|.##########.|.####aa####.|.####aa####.|.##########.|.#aa####aa#.|.#aa####aa#.|.##########.|............")),
+        Map.entry("Münzwurf", new Icon(0xFF2F6F5E, 0xFFFFD60A,
+            "....aaaa....|..aaaaaaaa..|.aaaa##aaaa.|.aaa###aaaa.|aaaaa##aaaaa|aaaaa##aaaaa|aaaaa##aaaaa|aaaaa##aaaaa|.aaa####aaa.|.aaaaaaaaaa.|..aaaaaaaa..|....aaaa....")),
+        Map.entry("Spielzeit", new Icon(0xFF4A3F8F, 0xFFFFD60A,
+            "..########..|...#....#...|...#aaaa#...|....#aa#....|.....##.....|.....##.....|.....##.....|....#..#....|...#.aa.#...|...#aaaa#...|..########..|............")),
+        Map.entry("Ping", new Icon(0xFF1F6F8B, 0xFF4CD964,
+            "............|.........aa.|.........aa.|......##.aa.|......##.aa.|...##.##.aa.|...##.##.aa.|##.##.##.aa.|##.##.##.aa.|##.##.##.aa.|............|............")),
         Map.entry("Store", new Icon(0xFF2D6CDF, 0xFF2D6CDF,
             "....####....|...#....#...|...#....#...|.##########.|.##########.|.###a##a###.|.####aa####.|.##########.|.##########.|.##########.|..########..|............")),
         Map.entry("Telefon", new Icon(0xFF34A853, 0xFFFFFFFF,
