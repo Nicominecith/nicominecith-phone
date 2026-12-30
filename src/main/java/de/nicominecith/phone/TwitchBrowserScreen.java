@@ -7,47 +7,66 @@ import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2f;
 
-/** Twitch web experience rendered inside Minecraft through the MCEF Modern API. */
+/** Shows the Twitch page inside the phone's display area. */
 final class TwitchBrowserScreen extends Screen {
     private final Screen parent;
+    private final Store store;
     private final String url;
     private volatile MCEFBrowser browser;
-    private volatile String status = "Twitch wird im Minecraft-Fenster geladen ...";
+    private volatile String status = "Twitch wird im Handy geladen ...";
     private boolean closed;
     private boolean initializing;
+    private int phoneX, phoneY, phoneW = 160, phoneH = 260;
+    private int viewX, viewY, viewW, viewH;
 
-    TwitchBrowserScreen(Screen parent, String url) {
+    TwitchBrowserScreen(Screen parent, Store store, String url) {
         super(Component.literal("Twitch"));
         this.parent = parent;
+        this.store = store;
         this.url = url;
+        if (store.get("phone.orientation").equals("landscape")) {
+            phoneW = 260;
+            phoneH = 160;
+        }
+    }
+
+    private void updateBounds() {
+        phoneX = (width - phoneW) / 2;
+        phoneY = (height - phoneH) / 2;
+        viewX = phoneX + 7;
+        viewY = phoneY + 17;
+        viewW = phoneW - 14;
+        viewH = phoneH - 34;
     }
 
     @Override
     protected void init() {
+        TwitchOverlay.setPhoneVisible(true);
+        updateBounds();
         MCEFBrowser current = browser;
-        if (current != null) { current.resize(width, height); return; }
+        if (current != null) { current.resize(viewW, viewH); return; }
         if (initializing) return;
         initializing = true;
         MCEFApi.getInstanceFuture().whenComplete((api, error) -> Minecraft.getInstance().execute(() -> {
             initializing = false;
             if (closed) return;
             if (error != null) {
-                status = "MCEF konnte nicht gestartet werden. Prüfe, ob MCEF Modern installiert ist.";
+                status = "MCEF konnte nicht gestartet werden.";
                 return;
             }
             try {
                 MCEFBrowser created = api.createBrowser(url, false);
-                created.resize(width, height);
+                created.resize(viewW, viewH);
                 created.setFocus(true);
                 browser = created;
                 status = "";
@@ -59,23 +78,84 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
+        updateBounds();
         MCEFBrowser current = browser;
         GpuTextureView textureView = current == null ? null : current.getTextureView();
+
+        // Dim the world and draw a clear, centered handset with a fitted display.
+        graphics.fill(0, 0, width, height, 0x66000000);
+        int caseColor = switch (Skin.index(store)) {
+            case 1 -> 0xFFA0713F;
+            case 2 -> 0xFFE8B923;
+            case 3 -> 0xFF4FD6D0;
+            case 4 -> 0xFF2A2138;
+            default -> 0xFF6E6E73;
+        };
+        graphics.fill(phoneX - 4, phoneY - 5, phoneX + phoneW + 4, phoneY + phoneH + 5, 0xFF101014);
+        graphics.fill(phoneX, phoneY, phoneX + phoneW, phoneY + phoneH, caseColor);
+        graphics.fill(phoneX + 3, phoneY + 3, phoneX + phoneW - 3, phoneY + phoneH - 3, 0xFF202126);
+        graphics.fill(phoneX + 5, phoneY + 15, phoneX + phoneW - 5, phoneY + phoneH - 7, 0xFF101116);
+        graphics.fill(phoneX + phoneW / 2 - 20, phoneY + 4, phoneX + phoneW / 2 + 20, phoneY + 11, 0xFF050507);
+        graphics.text(font, Skin.time(store), phoneX + 10, phoneY + 6, 0xFFFFFFFF);
+        graphics.text(font, "Twitch", phoneX + phoneW - 40, phoneY + 6, 0xFFDDDDDD);
+
         if (textureView != null) {
             graphics.guiRenderState.addGuiElement(new BlitRenderState(
                 GuiPipeline.TEXTURED,
                 TextureSetup.singleTexture(textureView,
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 new Matrix3x2f(graphics.pose()),
-                0, 0, width, height,
+                viewX, viewY, viewX + viewW, viewY + viewH,
                 0.0F, 1.0F, 0.0F, 1.0F,
                 0xFFFFFFFF, graphics.scissorStack.peek()));
         } else {
-            graphics.fill(0, 0, width, height, 0xFF111116);
-            graphics.centeredText(font, status, width / 2, height / 2, 0xFFFFFFFF);
-            if (status.isBlank()) graphics.centeredText(font, "Twitch wird geladen ...", width / 2, height / 2, 0xFFFFFFFF);
+            graphics.fill(viewX, viewY, viewX + viewW, viewY + viewH, 0xFF111116);
+            String message = status.isBlank() ? "Twitch wird geladen ..." : status;
+            graphics.centeredText(font, message, phoneX + phoneW / 2, phoneY + phoneH / 2, 0xFFFFFFFF);
         }
-        if (current != null) graphics.requestCursor(current.getCursorType());
+        graphics.fill(phoneX + phoneW / 2 - 25, phoneY + phoneH - 6, phoneX + phoneW / 2 + 25, phoneY + phoneH - 3, 0xFFAAAAAA);
+    }
+
+    private boolean insideDisplay(double mx, double my) {
+        return mx >= viewX && mx < viewX + viewW && my >= viewY && my < viewY + viewH;
+    }
+
+    private MouseButtonEvent localEvent(MouseButtonEvent event) {
+        return new MouseButtonEvent(event.x() - viewX, event.y() - viewY, event.buttonInfo());
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.y() >= phoneY + phoneH - 14 && event.x() >= phoneX && event.x() < phoneX + phoneW) {
+            onClose();
+            return true;
+        }
+        MCEFBrowser current = browser;
+        if (current != null && insideDisplay(event.x(), event.y())) current.onMouseClicked(localEvent(event), doubleClick);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        MCEFBrowser current = browser;
+        if (current != null && insideDisplay(event.x(), event.y())) current.onMouseReleased(localEvent(event));
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        MCEFBrowser current = browser;
+        if (current != null && insideDisplay(mouseX, mouseY))
+            current.onMouseScrolled((int) (mouseX - viewX), (int) (mouseY - viewY), verticalAmount);
+        return true;
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        MCEFBrowser current = browser;
+        if (current != null && insideDisplay(mouseX, mouseY))
+            current.onMouseMoved((int) (mouseX - viewX), (int) (mouseY - viewY));
+        super.mouseMoved(mouseX, mouseY);
     }
 
     @Override
@@ -86,37 +166,10 @@ final class TwitchBrowserScreen extends Screen {
     @Override
     public void removed() {
         closed = true;
+        TwitchOverlay.setPhoneVisible(false);
         MCEFBrowser current = browser;
         browser = null;
         if (current != null) current.close();
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        MCEFBrowser current = browser;
-        if (current != null) current.onMouseClicked(event, doubleClick);
-        return true;
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        MCEFBrowser current = browser;
-        if (current != null) current.onMouseReleased(event);
-        return true;
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        MCEFBrowser current = browser;
-        if (current != null) current.onMouseScrolled((int) mouseX, (int) mouseY, verticalAmount);
-        return true;
-    }
-
-    @Override
-    public void mouseMoved(double mouseX, double mouseY) {
-        MCEFBrowser current = browser;
-        if (current != null) current.onMouseMoved((int) mouseX, (int) mouseY);
-        super.mouseMoved(mouseX, mouseY);
     }
 
     @Override

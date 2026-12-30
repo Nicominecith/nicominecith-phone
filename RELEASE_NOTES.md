@@ -63,3 +63,11 @@ Wallpaper: PNG/JPG nach `config/nicophone/wallpapers` kopieren.
 - Text speichert lokale Textzeilen im Telefon.
 - Tetris ist als weiteres herunterladbares Spiel im Store verfügbar.
 - R dreht den aktuell geöffneten Telefonbildschirm; ein späterer Druck kann keinen alten App-Bildschirm mehr umstellen.
+# UI- und Stabilitätsupdate
+
+- Twitch-Webseiten werden im Handy-Display angezeigt; der separate Twitch-Chat-HUD verschwindet während das Handy geöffnet ist.
+- Wische auf dem Handy von oben nach unten für Minecraft-Chatmeldungen und aktuelle Twitch-Livestreams.
+- Die Nachrichten-App kann die Spielerliste der aktuellen Welt filtern und Empfänger direkt auswählen.
+- App-Logos, Download-Anzeige und UI-Klicksound wurden überarbeitet.
+- Versionsadapter bleiben für 1.21.10, 1.21.11 und 26.1.2 getrennt.
+

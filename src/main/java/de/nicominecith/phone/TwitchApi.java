@@ -62,6 +62,20 @@ final class TwitchApi {
         });
     }
 
+    static CompletableFuture<List<Channel>> liveStreams(String token) {
+        return request("streams?first=10", token).thenApply(root -> {
+            List<Channel> result = new ArrayList<>();
+            for (JsonElement element : root.getAsJsonArray("data")) {
+                JsonObject stream = element.getAsJsonObject();
+                result.add(new Channel(str(stream, "user_id"), str(stream, "user_login"),
+                    str(stream, "user_name"), str(stream, "title"), str(stream, "game_name"),
+                    str(stream, "language"), str(stream, "thumbnail_url"),
+                    number(stream, "viewer_count"), true));
+            }
+            return List.copyOf(result);
+        });
+    }
+
     private static CompletableFuture<JsonObject> request(String path, String token) {
         HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.twitch.tv/helix/" + path))
             .timeout(Duration.ofSeconds(12)).header("Client-ID", TwitchOAuth.CLIENT_ID)

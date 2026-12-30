@@ -6,7 +6,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.Level;
 
@@ -32,6 +34,11 @@ class AppScreen extends Screen implements Ui {
     private String pressedApp = "", infoApp = "";
     private long pressedAt;
     private boolean longPressOpened;
+    private boolean notificationOpen, trackingSwipe, liveLoading;
+    private double swipeStartY;
+    private long liveLoadedAt;
+    private List<TwitchApi.Channel> liveStreams = List.of();
+    private String liveStatus = "Mit Twitch anmelden, um aktuelle Livestreams zu sehen.";
 
     AppScreen(Store store) {
         super(Component.literal("Nicominecith Phone"));
@@ -53,6 +60,8 @@ class AppScreen extends Screen implements Ui {
         else if (closingAt == 0) closingAt = System.currentTimeMillis();
     }
 
+    @Override public void removed() { TwitchOverlay.setPhoneVisible(false); }
+
     /** Block mit heller und dunkler Kante. */
     private void block(int bx, int by, int w, int h, int color) {
         rect(bx, by, w, h, color);
@@ -63,6 +72,10 @@ class AppScreen extends Screen implements Ui {
     }
 
     private boolean landscape() { return store.get("phone.orientation").equals("landscape"); }
+    private void clickSound() {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.08F, 0.55F));
+    }
+
     @Override public void rect(int rx, int ry, int w, int h, int color) {
         if (landscape()) g.fill(x + 220 - ry - h, y + rx, x + 220 - ry, y + rx + w, color);
         else g.fill(x + rx, y + ry, x + rx + w, y + ry + h, color);
@@ -117,6 +130,7 @@ class AppScreen extends Screen implements Ui {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
+        TwitchOverlay.setPhoneVisible(true);
         g = graphics;
         x = landscape() ? width / 2 - 110 : (width - 152) / 2;
         y = landscape() ? height / 2 - 76 : (height - 220) / 2;
@@ -134,6 +148,7 @@ class AppScreen extends Screen implements Ui {
         // Statusleiste: Uhr, Empfang, Akku
         text(Skin.time(store), 24, -9, 0xFFFFFFFF);
         rect(56, -10, 40, 9, 0xFF000000);
+        text("↓", 106, -9, 0xFFB8C6D8);
         for (int i = 0; i < 4; i++) rect(116 + i * 3, -3 - i * 2, 2, 2 + i * 2, 0xFFFFFFFF);
         rect(132, -9, 15, 8, 0xFFFFFFFF);
         rect(147, -7, 2, 4, 0xFFFFFFFF);
@@ -149,7 +164,72 @@ class AppScreen extends Screen implements Ui {
         float zoom = (now - appAt) / 220f;
         if (zoom < 1) block((int) (76 - 76 * zoom), (int) (110 - 110 * zoom), (int) (152 * zoom), (int) (220 * zoom), 0xFF3B7D3A);
         if (!infoApp.isEmpty()) { zones.clear(); appInfo(); }
+        if (notificationOpen) drawNotifications();
         else button("━━━", 46, 222, 60, 12, 0xFF101018, () -> { app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); });
+    }
+
+    private void refreshLiveStreams() {
+        if (liveLoading || System.currentTimeMillis() - liveLoadedAt < 60_000) return;
+        if (!TwitchOAuth.loggedIn(store)) {
+            liveStatus = "Mit Twitch anmelden, um aktuelle Livestreams zu sehen.";
+            return;
+        }
+        if (TwitchOAuth.working()) {
+            liveStatus = "Twitch-Zugang wird gerade erneuert ...";
+            return;
+        }
+        liveLoading = true;
+        liveStatus = "Livekanäle werden geladen ...";
+        TwitchOAuth.withValidToken(store, (user, token) -> {
+            if (token.isBlank()) {
+                minecraft.execute(() -> { liveLoading = false; liveStatus = "Twitch-Anmeldung erneuern."; });
+                return;
+            }
+            TwitchApi.liveStreams(token).whenComplete((channels, error) -> minecraft.execute(() -> {
+                liveLoading = false;
+                liveLoadedAt = System.currentTimeMillis();
+                liveStreams = error == null && channels != null ? channels : List.of();
+                liveStatus = error == null ? (liveStreams.isEmpty() ? "Gerade keine Streams gefunden." : "")
+                    : "Livestreams konnten nicht geladen werden.";
+            }));
+        });
+    }
+
+    private void drawNotifications() {
+        refreshLiveStreams();
+        zones.clear();
+        rect(0, -12, 152, 232, 0xF0101118);
+        rect(0, -12, 152, 26, 0xFF20232D);
+        text("Benachrichtigungen", 70, -3, 0xFFFFFFFF);
+        button("×", 130, -9, 16, 16, 0xFF393B46, () -> notificationOpen = false);
+
+        text("NACHRICHTEN", 12, 23, 0xFF55C8D0);
+        List<PhoneNotifications.Entry> messages = PhoneNotifications.recent();
+        if (messages.isEmpty()) text("Noch keine neuen Nachrichten", 76, 43, 0xFFB7B7C0);
+        else {
+            int count = Math.min(4, messages.size());
+            for (int i = 0; i < count; i++) {
+                PhoneNotifications.Entry item = messages.get(messages.size() - count + i);
+                int rowY = 34 + i * 22;
+                rect(8, rowY, 136, 20, 0xFF242630);
+                text(font.plainSubstrByWidth(item.title(), 124), 14, rowY + 2, 0xFFFFFFFF);
+                text(font.plainSubstrByWidth(item.body(), 124), 14, rowY + 11, 0xFFB9BAC5);
+            }
+        }
+
+        int liveTop = messages.isEmpty() ? 63 : 128;
+        text("TWITCH LIVE", 12, liveTop, 0xFFBF89FF);
+        if (liveStreams.isEmpty()) text(font.plainSubstrByWidth(liveStatus, 136), 76, liveTop + 18, 0xFFB7B7C0);
+        else {
+            for (int i = 0; i < Math.min(3, liveStreams.size()); i++) {
+                TwitchApi.Channel channel = liveStreams.get(i);
+                int rowY = liveTop + 12 + i * 20;
+                button("● " + font.plainSubstrByWidth(channel.name(), 88), 8, rowY, 136, 18, 0xFF292330,
+                    () -> minecraft.gui.setScreen(new TwitchBrowserScreen(this, store,
+                        "https://www.twitch.tv/" + channel.login())));
+            }
+        }
+        button("Alle Benachrichtigungen löschen", 8, 193, 136, 18, 0xFF30313A, () -> PhoneNotifications.clear());
     }
 
     private void lockScreen() {
@@ -167,6 +247,10 @@ class AppScreen extends Screen implements Ui {
 
     private void appIcon(String name, int bx, int by, boolean label) {
         Icons.draw(this, name, bx, by, 3);
+        if (name.equals("Nachrichten") && !PhoneNotifications.recent().isEmpty()) {
+            rect(bx + 23, by - 1, 9, 9, 0xFFE44848);
+            text(String.valueOf(Math.min(9, PhoneNotifications.recent().size())), bx + 27, by, 0xFFFFFFFF);
+        }
         boolean showLabel = label && !store.get("home.labels").equals("false");
         if (showLabel) text(font.plainSubstrByWidth(name, 49), bx + 16, by + 35, 0xFFFFFFFF);
         zones.add(new Zone(bx, by, 32, showLabel ? 44 : 32, () -> openApp(name), name));
@@ -367,10 +451,10 @@ class AppScreen extends Screen implements Ui {
     private void ring(int cx, int cy, float progress) {
         for (int i = 0; i < 24; i++) {
             double a = i / 24.0 * Math.PI * 2;
-            rect(cx + (int) Math.round(Math.sin(a) * 9) - 1, cy - (int) Math.round(Math.cos(a) * 9) - 1, 3, 3,
+            rect(cx + (int) Math.round(Math.sin(a) * 7) - 1, cy - (int) Math.round(Math.cos(a) * 7) - 1, 2, 2,
                 i < progress * 24 ? 0xFF2D9CFF : 0xFF55555C);
         }
-        rect(cx - 2, cy - 2, 5, 5, 0xFF2D9CFF);
+        rect(cx - 2, cy - 2, 4, 4, 0xFF2D9CFF);
     }
 
     private boolean removable(String name) {
@@ -420,6 +504,12 @@ class AppScreen extends Screen implements Ui {
         noticeUntil = System.currentTimeMillis() + 2500;
     }
 
+    private double[] phonePoint(double px, double py) {
+        double mx = px - x, my = py - y;
+        if (landscape()) { double oldX = mx; mx = my; my = 220 - oldX; }
+        return new double[]{mx, my};
+    }
+
     private void calc(String k) {
         if (k.equals("C") || expr.equals("Fehler")) expr = "";
         if (k.equals("<")) expr = expr.isEmpty() ? "" : expr.substring(0, expr.length() - 1);
@@ -430,8 +520,13 @@ class AppScreen extends Screen implements Ui {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mx = event.x() - x, my = event.y() - y;
-        if (landscape()) { double oldX = mx; mx = my; my = 220 - oldX; }
+        double[] point = phonePoint(event.x(), event.y());
+        double mx = point[0], my = point[1];
+        if (mx >= 0 && mx <= 124 && my >= -18 && my <= 14) {
+            trackingSwipe = true;
+            swipeStartY = event.y();
+            return true;
+        }
         for (Zone z : List.copyOf(zones))
             if (mx >= z.x && mx < z.x + z.w && my >= z.y && my < z.y + z.h) {
                 if (!infoApp.isEmpty()) { z.action.run(); return true; }
@@ -441,6 +536,7 @@ class AppScreen extends Screen implements Ui {
                     longPressOpened = false;
                     return true;
                 }
+                clickSound();
                 z.action.run();
                 return true;
             }
@@ -450,10 +546,24 @@ class AppScreen extends Screen implements Ui {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (trackingSwipe) {
+            trackingSwipe = false;
+            double delta = event.y() - swipeStartY;
+            if (delta > 24) {
+                notificationOpen = true;
+                refreshLiveStreams();
+                return true;
+            }
+            if (delta < -24) {
+                notificationOpen = false;
+                return true;
+            }
+            if (notificationOpen) { notificationOpen = false; return true; }
+        }
         if (!pressedApp.isEmpty()) {
             if (!longPressOpened) {
                 if (System.currentTimeMillis() - pressedAt >= 500) { infoApp = pressedApp; confirmDelete = false; }
-                else openApp(pressedApp);
+                else { clickSound(); openApp(pressedApp); }
             }
             pressedApp = "";
             longPressOpened = false;
@@ -461,6 +571,16 @@ class AppScreen extends Screen implements Ui {
         }
         if (!infoApp.isEmpty()) return true;
         return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        double[] point = phonePoint(mouseX, mouseY);
+        if (point[0] >= 0 && point[0] <= 152 && point[1] >= -18 && point[1] <= 220) {
+            if (verticalAmount < 0) { notificationOpen = true; refreshLiveStreams(); return true; }
+            if (verticalAmount > 0 && notificationOpen) { notificationOpen = false; return true; }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override

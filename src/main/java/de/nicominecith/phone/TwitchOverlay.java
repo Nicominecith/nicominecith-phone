@@ -10,6 +10,7 @@ final class TwitchOverlay {
     private static Store store;
     private static volatile TwitchChat chat;
     private static volatile boolean editing;
+    private static volatile boolean phoneVisible;
 
     private TwitchOverlay() {}
 
@@ -19,6 +20,7 @@ final class TwitchOverlay {
     }
 
     static TwitchChat chat() { return chat; }
+    static void setPhoneVisible(boolean value) { phoneVisible = value; }
     static void setChat(TwitchChat value) { chat = value; }
     static void setEditing(boolean value) { editing = value; }
 
@@ -73,7 +75,8 @@ final class TwitchOverlay {
     private static void render(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         TwitchChat active = chat;
-        if (store == null || active == null || editing || mc.player == null || mc.gui.hud.isHidden() || mode().equals("off")) return;
+        if (store == null || active == null || editing || phoneVisible || mc.player == null
+            || mc.gui.hud.isHidden() || mode().equals("off")) return;
 
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();

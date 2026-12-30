@@ -3,6 +3,7 @@ package de.nicominecith.phone;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
@@ -18,6 +19,10 @@ public class PhoneMod implements ClientModInitializer {
         var data = new Store(FabricLoader.getInstance().getConfigDir());
         TwitchOverlay.register(data);
         AutoUpdater.check(data);
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, chatType, time) -> {
+            if (sender != null && message != null)
+                PhoneNotifications.add(sender.getName(), message.getString());
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {

@@ -53,6 +53,7 @@ class PhoneScreen extends Screen {
     @Override
     protected void init() {
         activePhone = this;
+        TwitchOverlay.setPhoneVisible(true);
         boolean wide = store.get("phone.orientation").equals("landscape");
         W = wide ? 260 : 160;
         H = wide ? 160 : 260;
@@ -198,11 +199,20 @@ class PhoneScreen extends Screen {
             case INFO -> { }
             case MESSAGES -> {
                 String name = target == null ? "" : target.getValue();
-                target = new EditBox(font, x + 14, y + 50, 132, 18, Component.literal("Spielername"));
+                List<String> online = onlinePlayers(name);
+                target = new EditBox(font, x + 14, y + 50, 92, 18, Component.literal("Spielername"));
                 target.setMaxLength(16);
                 target.setHint(Component.literal("Spielername"));
                 target.setValue(name);
                 addRenderableWidget(target);
+                button("Suchen", 110, 50, 38, () -> rebuildWidgets());
+                int rows = Math.min(W > H ? 2 : 4, online.size());
+                for (int i = 0; i < rows; i++) {
+                    String playerName = online.get(i);
+                    int rowY = (W > H ? 76 : 78) + i * (W > H ? 17 : 21);
+                    button("● " + font.plainSubstrByWidth(playerName, 112), 12, rowY, 136,
+                        () -> target.setValue(playerName));
+                }
                 field("", "Nachricht");
                 input.setMaxLength(200);
                 button("Senden", 30, wide ? 130 : 212, 100, this::message);
@@ -306,7 +316,7 @@ class PhoneScreen extends Screen {
             open(Page.TWITCH);
             return;
         }
-        minecraft.gui.setScreen(new TwitchBrowserScreen(this, "https://www.twitch.tv/" + channel + suffix));
+        minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, "https://www.twitch.tv/" + channel + suffix));
     }
 
     private void runOnClient(Runnable action) {
@@ -332,6 +342,15 @@ class PhoneScreen extends Screen {
             input.setValue("");
             result = "Gesendet, Antwort im Chat";
         }
+    }
+
+    private List<String> onlinePlayers(String query) {
+        if (minecraft.player == null || minecraft.player.connection == null) return List.of();
+        String filter = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        return minecraft.player.connection.getOnlinePlayers().stream()
+            .map(info -> info.getProfile().name())
+            .filter(name -> filter.isEmpty() || name.toLowerCase(Locale.ROOT).contains(filter))
+            .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
     }
 
     private void calculate() {
@@ -551,7 +570,12 @@ class PhoneScreen extends Screen {
             }
             case MESSAGES, CALC -> {
                 g.centeredText(font, page == Page.CALC ? "Rechner" : "Nachrichten", x + W / 2, y + 24, 0xFFFFFFFF);
-                g.centeredText(font, result, x + W / 2, y + 120, 0xFFFFFFFF);
+                if (page == Page.MESSAGES) {
+                    int onlineCount = minecraft.player == null ? 0 : minecraft.player.connection.getOnlinePlayers().size();
+                    g.centeredText(font, onlineCount == 0 ? "Keine Spielerliste verfügbar" : onlineCount + " Spieler online · antippen zum Auswählen",
+                        x + W / 2, y + 72, 0xFFB8C6D8);
+                    if (!result.isBlank()) g.centeredText(font, result, x + W / 2, y + (W > H ? 106 : 178), 0xFFFFFFFF);
+                } else g.centeredText(font, result, x + W / 2, y + 120, 0xFFFFFFFF);
             }
             case INFO -> {
                 var p = minecraft.player;
@@ -610,6 +634,7 @@ class PhoneScreen extends Screen {
     @Override
     public void removed() {
         if (activePhone == this) activePhone = null;
+        TwitchOverlay.setPhoneVisible(false);
         if (chat != null) TwitchOverlay.setChat(chat);
     }
 
