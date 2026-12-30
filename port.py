@@ -25,11 +25,17 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = s.replace('com.mojang.blaze3d.Blaze3D', 'net.minecraft.util.Util').replace('Blaze3D.openUri(', 'Util.getPlatform().openUri(')
     if v < (26, 2):
         s = s.replace('.gui.setScreen(', '.setScreen(')
+        s = s.replace('.gui.hud.isHidden()', '.options.hideGui')
     if old:
         s = s.replace('GuiGraphicsExtractor', 'GuiGraphics').replace('.centeredText(', '.drawCenteredString(')
         s = re.sub(r'\bg\.text\(', 'g.drawString(', s)
+        s = s.replace('graphics.text(', 'graphics.drawString(')
         s = s.replace('keymapping.v1.KeyMappingHelper', 'keybinding.v1.KeyBindingHelper')
         s = s.replace('KeyMappingHelper.registerKeyMapping', 'KeyBindingHelper.registerKeyBinding')
+        s = s.replace('net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry',
+                      'net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback')
+        s = s.replace('HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), TwitchOverlay::render);',
+                      'HudRenderCallback.EVENT.register((graphics, tickCounter) -> render(graphics));')
     if v < (1, 21, 11):
         s = s.replace('net.minecraft.resources.Identifier', 'net.minecraft.resources.ResourceLocation')
         s = s.replace('Identifier.fromNamespaceAndPath', 'ResourceLocation.fromNamespaceAndPath')
@@ -41,7 +47,7 @@ dep = 'modImplementation' if old else 'implementation'
 mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
-version = '1.5.0+{mc}'
+version = '1.8.0+{mc}'
 dependencies {{
     minecraft 'com.mojang:minecraft:{mc}'
     {mappings}

@@ -12,18 +12,13 @@ public class PhoneMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nicophone", "main"));
-        var open = key("open", InputConstants.KEY_P, category);
-        var twitch = key("twitch", InputConstants.KEY_O, category);
-        var store = key("store", InputConstants.KEY_J, category);
-        var calc = key("calc", InputConstants.KEY_H, category);
-        var messages = key("messages", InputConstants.KEY_N, category);
+        // Keep one shortcut so Minecraft's built-in key bindings cannot overlap.
+        var open = key("open", InputConstants.KEY_K, category);
         var data = new Store(FabricLoader.getInstance().getConfigDir());
+        TwitchOverlay.register(data);
+        AutoUpdater.check(data);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
-            while (store.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, false, "Store"));
-            while (calc.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, false, "Rechner"));
-            while (twitch.consumeClick()) mc.gui.setScreen(new PhoneScreen(PhoneScreen.Page.TWITCH));
-            while (messages.consumeClick()) mc.gui.setScreen(new PhoneScreen(PhoneScreen.Page.MESSAGES));
         });
     }
 

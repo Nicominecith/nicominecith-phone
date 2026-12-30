@@ -1,13 +1,16 @@
-Nicominecith Phone
+Nicominecith Phone 1.8.0
 
-1. ZIP entpacken.
-2. Git und GitHub CLI installieren (Windows: winget install Git.Git GitHub.cli), danach neues Fenster.
-3. Windows: START.bat doppelklicken. Mac/Linux: bash start.sh
-4. Im Browser bei GitHub anmelden. Es entsteht das private Repo "nicominecith-phone".
-5. Unter "Actions" pro Minecraft-Version die JAR herunterladen (nicht die -sources).
-   Zusammen mit Fabric API in den mods-Ordner legen. Mod Menu zeigt die Beschreibung.
+Projekt auf GitHub aktualisieren (Bazzite/Linux):
+  cd ~/Downloads/Nicominecith-Phone-1.8
+  bash update.sh
 
-Tasten: P Handy, O Twitch, J Store, H Rechner, N Nachrichten
-Wallpaper: PNG/JPG nach config/nicophone/wallpapers
-Twitch schreiben: in config/nicophone/phone.properties twitch.user und twitch.token eintragen.
-Token niemandem zeigen.
+Voraussetzungen: Git und GitHub CLI (`gh`) sind installiert und dein GitHub-Konto darf in Nicominecith/nicominecith-phone pushen. Beim ersten Aufruf öffnet `gh` den Browser für die Anmeldung. Das Skript pusht den Quellcode; GitHub Actions baut danach Releases für die unterstützten Minecraft-Versionen.
+
+Updates im Spiel: Die Mod prüft beim Start das neueste GitHub-Release für deine Minecraft-Version, lädt es und installiert es nach dem Beenden von Minecraft.
+
+Taste: K öffnet das Handy. Unter Optionen → Steuerung kannst du die Taste ändern. Weitere Apps öffnest du über das Telefon.
+Wallpaper: PNG/JPG nach config/nicophone/wallpapers kopieren.
+
+Twitch: Twitch öffnen, Kanal eintippen und „Mit Twitch anmelden“ drücken. Im Browser den im Spiel angezeigten Code bestätigen. Danach „Chat verbinden“ drücken. Es wird kein Client-Secret verwendet.
+
+Mit „Ansicht“ im Twitch-Fenster oder in Einstellungen kannst du zwischen Hologramm, Overlay und Aus umschalten. Das Streamvideo wird im Browser geöffnet; der Chat bleibt im Spiel sichtbar.

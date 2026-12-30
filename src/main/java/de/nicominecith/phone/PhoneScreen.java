@@ -25,10 +25,12 @@ class PhoneScreen extends Screen {
     private EditBox input, target;
     private String result = "";
     private int x, y;
+    private boolean authButtonLogin;
 
     PhoneScreen(Page page) {
         super(Component.literal("Nicominecith Phone"));
         this.page = page;
+        if (page == Page.TWITCH) this.chat = TwitchOverlay.chat();
     }
 
     @Override
@@ -49,10 +51,14 @@ class PhoneScreen extends Screen {
             }
             case TWITCH -> {
                 field(chat == null ? store.get("twitch.channel") : "", chat == null ? "Kanalname" : "Nachricht");
-                if (chat == null) button("Chat verbinden", 14, 212, 132, this::connect);
+                if (chat == null) {
+                    authButtonLogin = !TwitchOAuth.loggedIn(store);
+                    button(authButtonLogin ? "Mit Twitch anmelden" : "Chat verbinden", 14, 212, 132, this::connect);
+                }
                 else {
-                    button("Senden", 14, 212, 62, () -> { chat.send(input.getValue()); input.setValue(""); });
-                    button("Stream ▶", 84, 212, 62, () -> Blaze3D.openUri(URI.create("https://www.twitch.tv/" + store.get("twitch.channel"))));
+                    button("Senden", 14, 212, 46, () -> { chat.send(input.getValue()); input.setValue(""); });
+                    button("Stream ▶", 64, 212, 48, () -> Blaze3D.openUri(URI.create("https://www.twitch.tv/" + store.get("twitch.channel"))));
+                    button("Ansicht", 114, 212, 32, TwitchOverlay::cycleMode);
                 }
             }
             case WALLPAPER -> {
@@ -116,13 +122,33 @@ class PhoneScreen extends Screen {
     }
 
     private void connect() {
-        TwitchChat next = new TwitchChat();
         String channel = input.getValue().trim().toLowerCase(Locale.ROOT).replace("#", "");
-        if (!next.connect(channel, store.get("twitch.user"), store.get("twitch.token"))) return;
-        chat = next;
+        if (!channel.matches("[a-z0-9_]{1,25}")) { result = "Ungültiger Kanalname"; return; }
         store.set("twitch.channel", channel);
-        input = null;
-        rebuildWidgets();
+        if (!TwitchOAuth.loggedIn(store)) {
+            TwitchOAuth.login(store);
+            result = "Browseranmeldung gestartet";
+            return;
+        }
+        if (TwitchOAuth.working()) return;
+        TwitchOAuth.withValidToken(store, (login, token) -> minecraft.execute(() -> {
+            if (token.isBlank()) { result = TwitchOAuth.status(); return; }
+            TwitchChat next = new TwitchChat();
+            if (!next.connect(channel, login, token)) { result = "Chat konnte nicht verbunden werden"; return; }
+            chat = next;
+            TwitchOverlay.setChat(next);
+            input = null;
+            rebuildWidgets();
+        }));
+    }
+
+    @Override
+    public void tick() {
+        if (page == Page.TWITCH && chat == null && authButtonLogin == TwitchOAuth.loggedIn(store)) {
+            authButtonLogin = !TwitchOAuth.loggedIn(store);
+            rebuildWidgets();
+        }
+        super.tick();
     }
 
     /** Nutzt den normalen /msg-Befehl: keine Mod auf dem Server nötig. */
@@ -161,19 +187,17 @@ class PhoneScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
-        // Gehäuse und Bildschirm
-        g.fill(x - 4, y + 2, x + W + 4, y + H - 2, 0xFF0B0B0D);
-        g.fill(x - 2, y, x + W + 2, y + H, 0xFF2C2C31);
-        g.fill(x + 4, y + 4, x + W - 4, y + H - 4, 0xFF000000);
-        Wallpaper.draw(new Ui() {
+        Ui ui = new Ui() {
             public void rect(int rx, int ry, int w, int h, int c) { g.fill(x + rx, y + ry, x + rx + w, y + ry + h, c); }
             public void text(String t, int cx, int ty, int c) { }
             public void button(String l, int bx, int by, int w, int h, int c, Runnable a) { }
-        }, store, 4, 6);
+        };
+        Skin.frame(ui, store, x - 2, y, W + 4, H);
+        Wallpaper.draw(ui, store, 4, 6);
         g.fill(x + 60, y + 6, x + 100, y + 13, 0xFF000000);
 
         LocalDateTime now = LocalDateTime.now();
-        g.text(font, now.format(DateTimeFormatter.ofPattern("HH:mm")), x + 10, y + 8, 0xFFFFFFFF);
+        g.text(font, Skin.time(store), x + 10, y + 8, 0xFFFFFFFF);
         g.text(font, "▂▄▆", x + W - 28, y + 8, 0xFFFFFFFF);
 
         switch (page) {
@@ -204,8 +228,9 @@ class PhoneScreen extends Screen {
     private void drawChat(GuiGraphicsExtractor g) {
         g.fill(x + 8, y + 20, x + W - 8, y + 186, 0xCC18181B);
         g.fill(x + 8, y + 20, x + W - 8, y + 34, 0xFF9146FF);
-        g.centeredText(font, chat == null ? "Twitch" : "#" + store.get("twitch.channel"), x + W / 2, y + 23, 0xFFFFFFFF);
+        g.centeredText(font, chat == null ? "Twitch Login" : "#" + store.get("twitch.channel"), x + W / 2, y + 23, 0xFFFFFFFF);
         if (chat != null) drawWrapped(g, chat.lines(), y + 38, y + 184);
+        else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + 42, y + 184);
     }
 
     /** Bricht Zeilen um und zeigt die neuesten, die hineinpassen. */
@@ -226,8 +251,7 @@ class PhoneScreen extends Screen {
 
     @Override
     public void removed() {
-        if (chat != null) chat.close();
-        chat = null;
+        if (chat != null) TwitchOverlay.setChat(chat);
     }
 
     @Override

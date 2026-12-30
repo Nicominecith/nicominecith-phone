@@ -1,49 +1,25 @@
-# 📱 Nicominecith Phone 1.5.0
+# Nicominecith Phone 1.8.0
 
-Ein Handy für Minecraft im Blockstil. Rein clientseitig: Auf dem Server muss nichts installiert sein.
+## Twitch Login
 
-## Download
-Nimm die JAR, deren Name auf deine Minecraft-Version endet:
+- Twitch-Anmeldung läuft per Device Code im Browser. Der Mod verwendet die öffentliche Client-ID und enthält kein Client-Secret.
+- Das Twitch-Konto autorisiert `chat:read` und `chat:edit`; Token und rotierender Refresh-Token werden lokal in `config/nicophone/phone.properties` gespeichert.
+- Im Twitch-Bildschirm den Kanal eintragen und „Mit Twitch anmelden“ drücken. Den angezeigten Code im geöffneten Twitch-Browser bestätigen. Danach erneut „Chat verbinden“ drücken.
 
-| Minecraft | Datei | Java |
-|---|---|---|
-| 1.21.10 / 1.21.11 | `...+1.21.10.jar` / `...+1.21.11.jar` | 21 |
-| 26.1.2 / 26.2 / 26.3 / 26.4 | `...+<Version>.jar` | 25 |
+## Chat-Anzeige
 
-## Installation
-1. Fabric Loader (mindestens 0.20.1) für deine Version installieren.
-2. Fabric API und die JAR in den `mods`-Ordner legen.
-3. Optional: Mod Menu, um Beschreibung und Icon zu sehen.
+- Die Twitch-Karte bleibt als kameragebundene schwebende Karte beim Laufen sichtbar.
+- Im Twitch-Bildschirm mit „Ansicht“ oder in Einstellungen zwischen Hologramm, kompaktem Overlay und Aus umschalten.
+- Das Streamvideo öffnet sich im Browser; Minecraft rendert in dieser Mod keine Twitch-Videofläche.
 
-## Steuerung (änderbar unter Optionen → Steuerung)
-| Taste | Funktion |
-|---|---|
-| P | Handy aus der Tasche holen |
-| J | Playcraft Store |
-| H | Rechner |
-| O | Twitch |
-| N | Nachrichten |
-| Esc | Handy wegstecken |
-| Pfeiltasten | Block Runner, Snake, 2048 |
+## Updates
 
-## Voreinstellungen
-| Einstellung | Standard |
-|---|---|
-| Sperrbildschirm | beim Öffnen mit P |
-| Wallpaper | blauer Farbverlauf |
-| Installierte Apps | Store, Telefon, Nachrichten, Notizen, Rechner, Uhr, Kalender, Wetter, Kompass, Twitch, Wallpaper |
-| Im Store | 10 Spiele, Nether-Rechner, Wegpunkte, Werkzeug-Anzeige |
-| Download-Dauer | 5 Sekunden (nur Animation, es wird nichts aus dem Internet geladen) |
-| Twitch | nur lesen, bis ein Login eingetragen ist |
+- Beim Start wird das neueste GitHub-Release für dieselbe Minecraft-Version geprüft und geladen.
+- Das Update wird nach dem Beenden von Minecraft in die aktive Mod-JAR installiert.
+- Der Release-Build muss im Repository `Nicominecith/nicominecith-phone` auf `main` veröffentlicht sein.
 
-## Einrichten
-Alles liegt unter `config/nicophone/`.
+## Steuerung
 
-- **Eigene Wallpaper:** PNG oder JPG in den Ordner `wallpapers` legen, dann in der App *Wallpaper* auswählen.
-- **Twitch schreiben:** in `phone.properties` die Zeilen `twitch.user=deinname` und `twitch.token=...` eintragen (Rechte `chat:read`, `chat:edit`). Den Token niemals weitergeben.
+K öffnet das Telefon. Unter Optionen → Steuerung kannst du K ändern. Die übrigen Apps haben keine separaten Mod-Tasten.
 
-## Gut zu wissen
-- Die Telefon-App überträgt keine Stimme. Sie bittet per `/msg` um einen Anruf.
-- „Stream ▶“ öffnet den Stream im Browser.
-- Wetter zeigt nur den aktuellen Zustand, keine Vorhersage.
-- Prüfe vor dem Spielen die Regeln deines Servers. Eine Garantie gegen Bans gibt es nicht.
+Wallpaper: PNG/JPG nach `config/nicophone/wallpapers` kopieren.

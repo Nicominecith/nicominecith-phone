@@ -13,7 +13,8 @@ import net.minecraft.world.level.Level;
 /** Homescreen, Playcraft Store und Apps. */
 class AppScreen extends Screen implements Ui {
     private static final String[] BASE = {"Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr",
-        "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper"};
+        "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen"};
+    private static final String[] DOCK = {"Telefon", "Nachrichten", "Rechner", "Einstellungen"};
     private static final String[] EXTRA = {"Nether", "Wegpunkte", "Werkzeug"};
     private static final Map<String, Long> DOWNLOADS = new HashMap<>();
 
@@ -26,7 +27,7 @@ class AppScreen extends Screen implements Ui {
     private long noticeUntil;
     private int x, y, scroll;
     private long watch, timerEnd, pulledAt, closingAt, appAt;
-    private boolean locked;
+    private boolean locked, confirmReset;
 
     AppScreen(Store store) {
         super(Component.literal("Nicominecith Phone"));
@@ -36,13 +37,16 @@ class AppScreen extends Screen implements Ui {
     /** Handy aus der Tasche holen, optional gesperrt oder direkt in einer App. */
     static AppScreen pull(Store store, boolean locked, String app) {
         var screen = new AppScreen(store);
-        screen.pulledAt = System.currentTimeMillis();
-        screen.locked = locked;
+        screen.pulledAt = store.get("anim").equals("false") ? 0 : System.currentTimeMillis();
+        screen.locked = locked && !store.get("lock").equals("false");
         screen.app = app;
         return screen;
     }
 
-    @Override public void onClose() { if (closingAt == 0) closingAt = System.currentTimeMillis(); }
+    @Override public void onClose() {
+        if (store.get("anim").equals("false")) super.onClose();
+        else if (closingAt == 0) closingAt = System.currentTimeMillis();
+    }
 
     /** Block mit heller und dunkler Kante. */
     private void block(int bx, int by, int w, int h, int color) {
@@ -101,15 +105,15 @@ class AppScreen extends Screen implements Ui {
         float ease = 1 - (1 - p) * (1 - p) * (1 - p);
         y += (int) ((1 - ease) * height);
         x += (int) ((1 - ease) * 90);
-        // Gehaeuse aus Steinbloecken
-        for (int bx = -10; bx < 162; bx += 12)
-            for (int by = -18; by < 242; by += 13)
-                if (bx < -4 || bx > 140 || by < -12 || by > 228)
-                    block(bx, by, 12, 13, ((bx * 7 + by * 3) & 4) == 0 ? 0xFF6E6E73 : 0xFF5A5A60);
-        rect(-2, -12, 156, 248, 0xFF101018);
-        text(LocalTime.now().toString().substring(0, 5), 16, -10, 0xFFFFFFFF);
-        rect(54, -11, 44, 8, 0xFF000000);
-        if (game == null && app.isEmpty()) Wallpaper.draw(this, store, 0, -2);
+        Skin.frame(this, store, -8, -18, 168, 260);
+        if (game == null && (locked || app.isEmpty())) Wallpaper.draw(this, store, 0, -12);
+        // Statusleiste: Uhr, Empfang, Akku
+        text(Skin.time(store), 24, -9, 0xFFFFFFFF);
+        rect(56, -10, 40, 9, 0xFF000000);
+        for (int i = 0; i < 4; i++) rect(116 + i * 3, -3 - i * 2, 2, 2 + i * 2, 0xFFFFFFFF);
+        rect(132, -9, 15, 8, 0xFFFFFFFF);
+        rect(147, -7, 2, 4, 0xFFFFFFFF);
+        rect(134, -7, 9, 4, 0xFF34A853);
         if (locked) lockScreen();
         else if (game != null) game.draw(this);
         else if (app.isEmpty()) home();
@@ -120,47 +124,80 @@ class AppScreen extends Screen implements Ui {
         }
         float zoom = (now - appAt) / 220f;
         if (zoom < 1) block((int) (76 - 76 * zoom), (int) (110 - 110 * zoom), (int) (152 * zoom), (int) (220 * zoom), 0xFF3B7D3A);
-        // Blockige Hand
-        block(146, 170, 26, 64, 0xFFC68E6A);
-        block(132, 176, 22, 14, 0xFFD39B76);
-        block(136, 196, 18, 14, 0xFFD39B76);
-        block(146, 234, 26, 60, 0xFF2AA7A0);
         button("━━━", 46, 222, 60, 12, 0xFF101018, () -> { app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); });
     }
 
     private void lockScreen() {
         zones.clear();
-        Wallpaper.draw(this, store, 0, -2);
-        text(LocalTime.now().toString().substring(0, 5), 76, 50, 0xFFFFFFFF);
+        text(Skin.time(store), 76, 50, 0xFFFFFFFF);
         text(LocalDate.now().toString(), 76, 66, 0xFFDDDDDD);
         int bob = (int) (Math.sin(System.currentTimeMillis() / 200.0) * 3);
         button("Entsperren", 26, 170 + bob, 100, 22, 0xFF3B7D3A, () -> { locked = false; appAt = System.currentTimeMillis(); });
     }
 
+    private void appIcon(String name, int bx, int by, boolean label) {
+        Icons.draw(this, name, bx, by, 3);
+        if (label) text(font.plainSubstrByWidth(name, 49), bx + 16, by + 35, 0xFFFFFFFF);
+        zones.add(new Zone(bx, by, 32, label ? 44 : 32, () -> openApp(name)));
+    }
+
     private void home() {
         List<String> all = new ArrayList<>(List.of(BASE));
+        all.removeAll(List.of(DOCK));
         for (String s : EXTRA) if (installed(s)) all.add(s);
         for (String s : Games.NAMES) if (installed(s)) all.add(s);
-        for (int i = scroll; i < Math.min(all.size(), scroll + 12); i++) {
-            String name = all.get(i);
-            int n = i - scroll, bx = 4 + n % 3 * 50, by = 8 + n / 3 * 50;
-            button(name.substring(0, 2), bx + 8, by, 28, 28, 0xFF000000 | (name.hashCode() & 0x7F7F7F) + 0x303030, () -> openApp(name));
-            text(font.plainSubstrByWidth(name, 48), bx + 22, by + 31, 0xFFFFFFFF);
+        int pages = (all.size() + 8) / 9;
+        if (scroll >= pages) scroll = 0;
+        for (int i = scroll * 9; i < Math.min(all.size(), scroll * 9 + 9); i++)
+            appIcon(all.get(i), 9 + i % 3 * 51, 8 + i % 9 / 3 * 50, true);
+        if (pages > 1) {
+            button("<", 20, 162, 18, 14, 0x66000000, () -> scroll = (scroll + pages - 1) % pages);
+            button(">", 114, 162, 18, 14, 0x66000000, () -> scroll = (scroll + 1) % pages);
+            for (int i = 0; i < pages; i++) rect(76 - pages * 4 + i * 8, 167, 4, 4, i == scroll ? 0xFFFFFFFF : 0x66FFFFFF);
         }
-        if (all.size() > 12) button("Mehr Apps", 40, 206, 72, 14, 0xFF3A3A40, () -> scroll = scroll + 12 < all.size() ? scroll + 12 : 0);
+        rect(3, 180, 146, 40, 0x88000000);
+        for (int i = 0; i < DOCK.length; i++) appIcon(DOCK[i], 7 + i * 36, 184, false);
+    }
+
+    private void toggle(String label, String key, boolean byDefault, int y0) {
+        boolean on = store.get(key).isEmpty() ? byDefault : store.get(key).equals("true");
+        rect(4, y0, 144, 22, 0xFF22222C);
+        text(label, 56, y0 + 7, 0xFFFFFFFF);
+        button(on ? "An" : "Aus", 112, y0 + 3, 32, 16, on ? 0xFF34A853 : 0xFF55555C, () -> store.set(key, String.valueOf(!on)));
+    }
+
+    private void settings() {
+        toggle("Sperrbildschirm", "lock", true, 20);
+        toggle("Animationen", "anim", true, 46);
+        toggle("12-Stunden-Uhr", "clock12", false, 72);
+        button("Twitch: " + TwitchOverlay.modeLabel(), 4, 100, 144, 22, 0xFF59328A, TwitchOverlay::cycleMode);
+        button("Gehäuse: " + Skin.CASES[Skin.index(store)], 4, 126, 144, 22, 0xFF2D6CDF,
+            () -> store.set("case", String.valueOf((Skin.index(store) + 1) % Skin.CASES.length)));
+        button("Wallpaper ändern", 4, 152, 144, 22, 0xFF2D6CDF, () -> openApp("Wallpaper"));
+        button(confirmReset ? "Wirklich löschen?" : "Downloads zurücksetzen", 4, 178, 144, 22, 0xFFB03030, () -> {
+            if (confirmReset) { store.set("installed", ""); DOWNLOADS.clear(); }
+            confirmReset = !confirmReset;
+        });
+        text(font.plainSubstrByWidth(store.get("update.status"), 144), 76, 205, 0xFFAAAAAA);
+        text("Nicominecith Phone 1.8.0", 76, 215, 0xFF888899);
     }
 
     private void app() {
-        text(app.equals("Store") ? "Playcraft Store" : app, 76, 2, 0xFFFFFFFF);
+        rect(0, 0, 152, 15, 0xFF22222C);
+        text(app.equals("Store") ? "Playcraft Store" : app, 76, 4, 0xFFFFFFFF);
+        button("<", 2, 1, 14, 13, 0xFF3A3A40, () -> { app = ""; scroll = 0; confirmReset = false; });
         var p = minecraft.player;
         switch (app) {
+            case "Einstellungen" -> settings();
             case "Store" -> {
                 List<String> items = new ArrayList<>(List.of(EXTRA));
                 items.addAll(List.of(Games.NAMES));
                 for (int i = scroll; i < Math.min(items.size(), scroll + 7); i++) {
                     String name = items.get(i);
                     int by = 20 + (i - scroll) * 25;
-                    text(name, 46, by + 6, 0xFFFFFFFF);
+                    rect(2, by - 2, 148, 24, 0xFF22222C);
+                    Icons.draw(this, name, 4, by - 2, 2);
+                    text(font.plainSubstrByWidth(name, 66), 63, by + 6, 0xFFFFFFFF);
                     Long start = DOWNLOADS.get(name);
                     if (start != null) ring(125, by + 10, (System.currentTimeMillis() - start) / 5000f);
                     else if (installed(name)) button("Öffnen", 100, by, 50, 20, 0xFF3A3A40, () -> openApp(name));

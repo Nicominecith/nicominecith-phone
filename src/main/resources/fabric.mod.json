@@ -3,7 +3,7 @@
   "id": "nicophone",
   "version": "${version}",
   "name": "Nicominecith Phone",
-  "description": "Dein Handy in Minecraft im Blockstil: Playcraft Store, 10 Minispiele, Twitch-Chat, Nachrichten, Rechner, Uhr, Kalender, Wetter, Kompass und eigene Wallpaper. Rein clientseitig. Tasten: P Handy, O Twitch, J Store, H Rechner, N Nachrichten.",
+  "description": "Dein Handy in Minecraft mit Twitch Device-Code-Login, schwebender Twitch-Chatkarte, Overlay-Modus und automatischen GitHub-Updates. Rein clientseitig; Streamvideo öffnet den Browser.",
   "icon": "assets/nicophone/icon.png",
   "environment": "client",
   "entrypoints": {
