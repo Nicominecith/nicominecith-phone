@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.Blaze3D;
 
 class PhoneScreen extends Screen {
-    enum Page { LOCK, HOME, TWITCH, TWITCH_MEDIA, TWITCH_DISCOVER, TWITCH_PROFILE, EMOTES, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC }
+    enum Page { LOCK, HOME, TWITCH, TWITCH_MEDIA, TWITCH_DISCOVER, TWITCH_PROFILE, EMOTES, WALLPAPER, NOTES, TEXT, PAINT, CAMERA, INFO, MESSAGES, CALC, SHOPPING }
 
     private int W = 160, H = 260;
 
@@ -223,6 +223,20 @@ class PhoneScreen extends Screen {
                 input.setMaxLength(200);
                 button("Senden", 30, wide ? 130 : 212, 100, this::message);
             }
+            case SHOPPING -> {
+                List<String> items = shopping();
+                int rows = Math.min(wide ? 3 : 6, items.size());
+                for (int i = 0; i < rows; i++) {
+                    int item = items.size() - rows + i;
+                    button("✔ " + font.plainSubstrByWidth(items.get(item), W - 48), 14, (wide ? 36 : 40) + i * 20, W - 28, () -> {
+                        items.remove(item);
+                        store.set("shopping", String.join("\n", items));
+                        rebuildWidgets();
+                    });
+                }
+                field("", "Was brauchst du?");
+                button("Hinzufügen", 30, wide ? 130 : 212, 100, this::addItem);
+            }
             case CALC -> {
                 field("", "z.B. 64*27+5");
                 button("=", 30, wide ? 130 : 212, 100, this::calculate);
@@ -381,6 +395,20 @@ class PhoneScreen extends Screen {
             .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
     }
 
+    private List<String> shopping() {
+        return new ArrayList<>(store.get("shopping").lines().filter(line -> !line.isBlank()).toList());
+    }
+
+    private void addItem() {
+        String text = input.getValue().trim();
+        if (text.isEmpty()) return;
+        List<String> items = shopping();
+        items.add(text);
+        store.set("shopping", String.join("\n", items));
+        input = null;
+        rebuildWidgets();
+    }
+
     private void calculate() {
         try { result = "= " + Calc.eval(input.getValue()); }
         catch (RuntimeException e) { result = "Ungültige Rechnung"; }
@@ -453,6 +481,7 @@ class PhoneScreen extends Screen {
             if (page == Page.MESSAGES) message();
             else if (page == Page.CALC) calculate();
             else if (page == Page.NOTES) store.set("note", input.getValue());
+            else if (page == Page.SHOPPING) addItem();
             else if (page == Page.TWITCH_DISCOVER) searchChannels();
             else if (page == Page.TEXT) sendLocalText();
             else if (page == Page.TWITCH && chat == null) connect();
@@ -605,6 +634,7 @@ class PhoneScreen extends Screen {
                     if (!result.isBlank()) g.centeredText(font, result, x + W / 2, y + (W > H ? 106 : 178), 0xFFFFFFFF);
                 } else g.centeredText(font, result, x + W / 2, y + 120, 0xFFFFFFFF);
             }
+            case SHOPPING -> g.centeredText(font, "Shoppingliste", x + W / 2, y + 24, 0xFFFFFFFF);
             case INFO -> {
                 var p = minecraft.player;
                 if (p != null) drawWrapped(g, List.of("X: " + p.getBlockX(), "Y: " + p.getBlockY(), "Z: " + p.getBlockZ(),

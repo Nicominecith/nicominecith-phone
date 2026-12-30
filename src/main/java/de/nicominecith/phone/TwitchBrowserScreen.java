@@ -23,7 +23,7 @@ final class TwitchBrowserScreen extends Screen {
     private final Store store;
     private final String url;
     private volatile MCEFBrowser browser;
-    private volatile String status = "Twitch wird im Handy geladen ...";
+    private volatile String status = "Seite wird geladen ...";
     private boolean closed;
     private boolean initializing;
     private int phoneX, phoneY, phoneW = 160, phoneH = 260;
@@ -37,14 +37,16 @@ final class TwitchBrowserScreen extends Screen {
     }
 
     private void updateBounds() {
-        phoneW = Math.min(width - 16, 440);
-        phoneH = Math.min(height - 16, (phoneW - 14) * 9 / 16 + 34);
+        // Gleiche Größe wie das normale Handy
+        boolean wide = store.get("phone.orientation").equals("landscape");
+        phoneW = wide ? 260 : 168;
+        phoneH = wide ? 168 : Math.min(260, height - 8);
         phoneX = (width - phoneW) / 2;
         phoneY = (height - phoneH) / 2;
-        viewX = phoneX + 7;
-        viewY = phoneY + 17;
-        viewW = phoneW - 14;
-        viewH = phoneH - 34;
+        viewX = phoneX + 4;
+        viewY = phoneY + 15;
+        viewW = phoneW - 8;
+        viewH = phoneH - 31;
     }
 
     @Override
@@ -94,7 +96,8 @@ final class TwitchBrowserScreen extends Screen {
         graphics.fill(phoneX + 5, phoneY + 15, phoneX + phoneW - 5, phoneY + phoneH - 7, 0xFF101116);
         graphics.fill(phoneX + phoneW / 2 - 20, phoneY + 4, phoneX + phoneW / 2 + 20, phoneY + 11, 0xFF050507);
         graphics.text(font, Skin.time(store), phoneX + 10, phoneY + 6, 0xFFFFFFFF);
-        graphics.text(font, "Twitch", phoneX + phoneW - 40, phoneY + 6, 0xFFDDDDDD);
+        graphics.text(font, "⟳", phoneX + phoneW - 20, phoneY + phoneH - 12, 0xFFFFFFFF);
+        graphics.text(font, "Web", phoneX + phoneW - 30, phoneY + 6, 0xFFDDDDDD);
 
         if (textureView != null) {
             graphics.guiRenderState.addGuiElement(new BlitRenderState(
@@ -107,7 +110,7 @@ final class TwitchBrowserScreen extends Screen {
                 0xFFFFFFFF, graphics.scissorStack.peek()));
         } else {
             graphics.fill(viewX, viewY, viewX + viewW, viewY + viewH, 0xFF111116);
-            String message = status.isBlank() ? "Twitch wird geladen ..." : status;
+            String message = status.isBlank() ? "Seite wird geladen ..." : status;
             graphics.centeredText(font, message, phoneX + phoneW / 2, phoneY + phoneH / 2, 0xFFFFFFFF);
         }
         graphics.fill(phoneX + phoneW / 2 - 25, phoneY + phoneH - 6, phoneX + phoneW / 2 + 25, phoneY + phoneH - 3, 0xFFAAAAAA);
@@ -127,7 +130,11 @@ final class TwitchBrowserScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.y() >= phoneY + phoneH - 14 && event.x() >= phoneX && event.x() < phoneX + phoneW) {
-            onClose();
+            if (event.x() >= phoneX + phoneW - 40) {
+                store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
+                updateBounds();
+                if (browser != null) browser.resize(px(viewW), px(viewH));
+            } else onClose();
             return true;
         }
         MCEFBrowser current = browser;

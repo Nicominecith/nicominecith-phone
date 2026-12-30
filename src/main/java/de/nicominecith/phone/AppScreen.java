@@ -13,12 +13,14 @@ import net.minecraft.world.level.Level;
 /** Homescreen, Playcraft Store und Apps. */
 class AppScreen extends Screen implements Ui {
     private static final String[] BASE = {"Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr",
-        "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text"};
+        "Kalender", "Wetter", "Kompass", "Twitch", "WhatsApp", "Musik", "YouTube", "Maps", "Galerie", "Wecker", "Banking", "Shoppingliste", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text"};
     private static final String[] DOCK = {"Telefon", "Nachrichten", "Rechner", "Einstellungen"};
     private static final String[] EXTRA = {"Würfel", "Münzwurf", "Spielzeit", "Ping", "Nether", "Wegpunkte", "Werkzeug"};
     private static final long STARTED = System.currentTimeMillis();
     private int dice;
     private String coin = "";
+    private Gallery gallery;
+    private final MiniMap map = new MiniMap();
     private static final Map<String, Long> DOWNLOADS = new HashMap<>();
 
     private record Zone(int x, int y, int w, int h, Runnable action, String appName) {}
@@ -81,7 +83,12 @@ class AppScreen extends Screen implements Ui {
         infoApp = "";
         int gameId = Arrays.asList(Games.NAMES).indexOf(name);
         game = gameId >= 0 ? new Games(gameId) : null;
+        if (name.equals("Galerie")) gallery = new Gallery(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("screenshots"));
+        if (name.equals("Musik")) Music.scan(store.dir.resolve("music"));
         switch (name) {
+            case "YouTube" -> web("https://m.youtube.com/");
+            case "WhatsApp" -> web("https://web.whatsapp.com/");
+            case "Shoppingliste" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.SHOPPING));
             case "Twitch" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.TWITCH));
             case "Notizen" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.NOTES));
             case "Nachrichten" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.MESSAGES));
@@ -92,6 +99,8 @@ class AppScreen extends Screen implements Ui {
             default -> { app = name; scroll = 0; appAt = System.currentTimeMillis(); }
         }
     }
+
+    private void web(String url) { minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, url)); }
 
     @Override
     public void tick() {
@@ -441,6 +450,59 @@ class AppScreen extends Screen implements Ui {
                 var info = p == null ? null : p.connection.getPlayerInfo(p.getUUID());
                 text("Verbindung zum Server", 76, 50, 0xFFAAAAAA);
                 text(info == null ? "Unbekannt" : info.getLatency() + " ms", 76, 70, 0xFF88DD88);
+            }
+            case "Galerie" -> { if (gallery != null) gallery.draw(this); }
+            case "Wecker" -> {
+                boolean on = store.get("alarm.on").equals("true");
+                text(Alarm.time(store), 76, 40, on ? 0xFF88DD88 : 0xFFFFFFFF);
+                button("+1 Std", 20, 60, 52, 20, 0xFF3A3A40, () -> Alarm.shift(store, 60));
+                button("-1 Std", 80, 60, 52, 20, 0xFF3A3A40, () -> Alarm.shift(store, -60));
+                button("+1 Min", 20, 84, 52, 20, 0xFF3A3A40, () -> Alarm.shift(store, 1));
+                button("-1 Min", 80, 84, 52, 20, 0xFF3A3A40, () -> Alarm.shift(store, -1));
+                button(on ? "Wecker ist an" : "Wecker ist aus", 26, 120, 100, 22, on ? 0xFF34A853 : 0xFF55555C,
+                    () -> { store.set("alarm.on", String.valueOf(!on)); Alarm.stop(); });
+                button("Klingeln stoppen", 26, 150, 100, 20, 0xFFB03030, Alarm::stop);
+            }
+            case "Banking" -> {
+                if (p == null) break;
+                text("Dein Inventar", 76, 24, 0xFFAAAAAA);
+                var items = new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.EMERALD,
+                    net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.GOLD_INGOT, net.minecraft.world.item.Items.IRON_INGOT};
+                String[] labels = {"Smaragde", "Diamanten", "Goldbarren", "Eisenbarren"};
+                for (int i = 0; i < items.length; i++) {
+                    int count = 0;
+                    var inventory = p.getInventory();
+                    for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+                        if (inventory.getItem(slot).is(items[i])) count += inventory.getItem(slot).getCount();
+                    round(8, 40 + i * 30, 136, 24, 0xFF22222C);
+                    text(labels[i] + ": " + count, 76, 48 + i * 30, 0xFFFFFFFF);
+                }
+            }
+            case "Musik" -> {
+                var songs = Music.scan(store.dir.resolve("music"));
+                round(36, 24, 80, 60, 0xFF2A2A33);
+                text(Music.paused ? "Pause" : Music.title.isEmpty() ? "Bereit" : "Läuft", 76, 50, 0xFF4CD964);
+                text(songs.isEmpty() ? "Keine MP3 im Ordner" : font.plainSubstrByWidth(Music.title, 140), 76, 94, 0xFFFFFFFF);
+                if (songs.isEmpty()) text("config/nicophone/music", 76, 108, 0xFFAAAAAA);
+                button("<<", 14, 122, 36, 22, 0xFF3A3A40, () -> Music.skip(-1));
+                button(Music.title.isEmpty() || Music.paused ? "▶" : "II", 56, 122, 40, 22, 0xFF2D6CDF, Music::toggle);
+                button(">>", 102, 122, 36, 22, 0xFF3A3A40, () -> Music.skip(1));
+                button("Leiser", 14, 150, 40, 18, 0xFF3A3A40, () -> Music.volume = Math.max(0, Music.volume - 10));
+                text(Music.volume + "%", 76, 155, 0xFFBBBBBB);
+                button("Lauter", 98, 150, 40, 18, 0xFF3A3A40, () -> Music.volume = Math.min(100, Music.volume + 10));
+                button("Stopp", 46, 176, 60, 18, 0xFFB03030, Music::stop);
+            }
+            case "Maps" -> {
+                if (p == null) break;
+                if (!MiniMap.allowed(store)) {
+                    text("Auf diesem Server", 76, 90, 0xFFFF6961);
+                    text("gesperrt", 76, 104, 0xFFFF6961);
+                    break;
+                }
+                map.draw(this);
+                button("+", 8, 188, 20, 16, 0xFF3A3A40, () -> map.zoom = Math.max(1, map.zoom / 2));
+                button("-", 124, 188, 20, 16, 0xFF3A3A40, () -> map.zoom = Math.min(4, map.zoom * 2));
+                text(p.getBlockX() + " / " + p.getBlockZ(), 76, 192, 0xFFFFFFFF);
             }
             default -> { }
         }

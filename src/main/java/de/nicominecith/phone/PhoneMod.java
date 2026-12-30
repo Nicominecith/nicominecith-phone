@@ -25,6 +25,7 @@ public class PhoneMod implements ClientModInitializer {
             if (player != null && !sender.name().equals(player.getGameProfile().name())) Sounds.notify(data);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            Alarm.tick(data);
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {
                 if (!PhoneScreen.rotateCurrent())
