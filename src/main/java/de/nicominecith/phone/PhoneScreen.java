@@ -265,9 +265,9 @@ class PhoneScreen extends Screen {
         taps.add(new Tap(x + bx, y + by, w, label, action));
     }
 
-    private void drawTaps(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    private void drawTaps(GuiGraphicsExtractor g) {
         for (Tap t : taps) {
-            int color = t.hit(mouseX, mouseY) ? 0xFF4A8CFF : 0xFF2D6CDF;
+            int color = 0xFF2D6CDF;
             g.fill(t.x() + 1, t.y(), t.x() + t.w() - 1, t.y() + 18, color);
             g.fill(t.x(), t.y() + 1, t.x() + t.w(), t.y() + 17, color);
             g.centeredText(font, font.plainSubstrByWidth(t.label(), t.w() - 4), t.x() + t.w() / 2, t.y() + 5, 0xFFFFFFFF);
@@ -566,8 +566,6 @@ class PhoneScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
-        double mouseXGui = minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth();
-        double mouseYGui = minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight();
         Ui ui = new Ui() {
             public void rect(int rx, int ry, int w, int h, int c) { g.fill(x + rx, y + ry, x + rx + w, y + ry + h, c); }
             public void image(String n, int ix, int iy, int w, int h) { Images.draw(g, n, x + ix, y + iy, w, h); }
@@ -678,7 +676,7 @@ class PhoneScreen extends Screen {
                     "Leben: " + (int) p.getHealth(), "FPS: " + minecraft.getFps()), y + 40, y + (W > H ? 138 : 200));
             }
         }
-        drawTaps(g, (int) mouseXGui, (int) mouseYGui);
+        drawTaps(g);
         super.extractRenderState(g);
     }
 
