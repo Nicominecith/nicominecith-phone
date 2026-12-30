@@ -1,4 +1,14 @@
-# Nicominecith Phone 1.9.0
+# Nicominecith Phone 1.10.0
+
+## Einstellungen
+
+- Einstellungen sind in die Seiten Allgemein, Startbildschirm und Twitch aufgeteilt.
+- Startbildschirm: App-Namen und Dock ein-/ausblenden, alphabetische Sortierung, Löschbestätigung.
+- Twitch: Anzeigemodus, Overlay-Editor, Skalierung in 10%-Schritten und Deckkraft in 10%-Schritten.
+- Bestehende Sperrbildschirm-, Animations-, Uhr-, Gehäuse-, Wallpaper- und Download-Optionen bleiben verfügbar.
+- Taste R oder „Ausrichtung“ dreht das Handy zwischen Hoch- und Querformat.
+- Querformat-Twitch zeigt Chat sowie Stream-, Clips- und Video-Schaltflächen. Diese drei Medien öffnen Twitch im Systembrowser.
+- Die Schaltfläche „7TV/BTTV“ öffnet den Kanal im Browser. Emotes aus Browser-Erweiterungen werden nicht im Minecraft-eigenen Chat gerendert.
 
 ## Twitch Login
 

@@ -17,7 +17,7 @@ import com.mojang.blaze3d.Blaze3D;
 class PhoneScreen extends Screen {
     enum Page { LOCK, HOME, TWITCH, WALLPAPER, NOTES, INFO, MESSAGES, CALC }
 
-    private static final int W = 160, H = 260;
+    private int W = 160, H = 260;
 
     private final Store store = new Store(FabricLoader.getInstance().getConfigDir());
     private Page page;
@@ -35,30 +35,43 @@ class PhoneScreen extends Screen {
 
     @Override
     protected void init() {
+        boolean wide = store.get("phone.orientation").equals("landscape");
+        W = wide ? 260 : 160;
+        H = wide ? 160 : 260;
         x = (width - W) / 2;
         y = Math.max(0, (height - H) / 2);
         String draft = input == null ? null : input.getValue();
         input = null;
         switch (page) {
-            case LOCK -> button("Entsperren", 30, 215, 100, () -> open(Page.HOME));
+            case LOCK -> button("Entsperren", 30, wide ? 130 : 215, 100, () -> open(Page.HOME));
             case HOME -> {
                 button("Twitch", 14, 50, 62, () -> open(Page.TWITCH));
-                button("Notizen", 84, 50, 62, () -> open(Page.NOTES));
-                button("Wallpaper", 14, 78, 62, () -> open(Page.WALLPAPER));
-                button("Info", 84, 78, 62, () -> open(Page.INFO));
-                button("Nachrichten", 14, 106, 62, () -> open(Page.MESSAGES));
-                button("Rechner", 84, 106, 62, () -> open(Page.CALC));
+                button("Notizen", wide ? 98 : 84, 50, 62, () -> open(Page.NOTES));
+                button("Wallpaper", wide ? 182 : 14, 50, 62, () -> open(Page.WALLPAPER));
+                button("Info", 14, 78, 62, () -> open(Page.INFO));
+                button("Nachrichten", wide ? 98 : 84, 78, 62, () -> open(Page.MESSAGES));
+                button("Rechner", wide ? 182 : 14, 78, 62, () -> open(Page.CALC));
             }
             case TWITCH -> {
-                field(chat == null ? store.get("twitch.channel") : "", chat == null ? "Kanalname" : "Nachricht");
-                if (chat == null) {
-                    authButtonLogin = !TwitchOAuth.loggedIn(store);
-                    button(authButtonLogin ? "Mit Twitch anmelden" : "Chat verbinden", 14, 212, 132, this::connect);
-                }
+                boolean landscape = W > H;
+                fieldAt(chat == null ? store.get("twitch.channel") : "", chat == null ? "Kanalname" : "Nachricht",
+                    14, landscape ? 111 : 190, landscape ? 232 : 132);
+                authButtonLogin = !TwitchOAuth.loggedIn(store);
+                if (chat == null) button(authButtonLogin ? "Mit Twitch anmelden" : "Chat verbinden", 14,
+                    landscape ? 136 : 212, landscape ? 112 : 132, this::connect);
                 else {
-                    button("Senden", 14, 212, 46, () -> { chat.send(input.getValue()); input.setValue(""); });
-                    button("Stream ▶", 64, 212, 48, () -> Blaze3D.openUri(URI.create("https://www.twitch.tv/" + store.get("twitch.channel"))));
-                    button("Edit", 114, 212, 32, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
+                    button("Senden", 14, landscape ? 136 : 212, landscape ? 48 : 46,
+                        () -> { chat.send(input.getValue()); input.setValue(""); });
+                    button("Edit", landscape ? 68 : 114, landscape ? 136 : 212, landscape ? 40 : 32,
+                        () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
+                }
+                if (landscape) {
+                    button("Stream", 14, 25, 52, () -> openChannelPage(""));
+                    button("Clips", 72, 25, 52, () -> openChannelPage("/clips"));
+                    button("Videos", 130, 25, 58, () -> openChannelPage("/videos"));
+                    button("7TV/BTTV", 194, 25, 52, () -> openChannelPage(""));
+                } else if (chat != null) {
+                    button("Stream ▶", 64, 212, 48, () -> openChannelPage(""));
                 }
             }
             case WALLPAPER -> {
@@ -67,15 +80,16 @@ class PhoneScreen extends Screen {
                     button("Farbe " + (i + 1), i % 2 == 0 ? 14 : 84, 40 + i / 2 * 22, 62, () -> pick(id));
                 }
                 List<Path> files = store.wallpapers();
-                for (int i = 0; i < Math.min(5, files.size()); i++) {
+                int fileLimit = wide ? 2 : 5;
+                for (int i = 0; i < Math.min(fileLimit, files.size()); i++) {
                     String name = files.get(i).getFileName().toString();
-                    button(font.plainSubstrByWidth(name, 120), 14, 92 + i * 22, 132, () -> pick(name));
+                    button(font.plainSubstrByWidth(name, wide ? 220 : 120), 14, (wide ? 92 : 92) + i * 22, wide ? 232 : 132, () -> pick(name));
                 }
-                button("Ordner öffnen", 14, 205, 132, () -> Blaze3D.openUri(store.walls.toUri()));
+                button("Ordner öffnen", 14, wide ? 130 : 205, 132, () -> Blaze3D.openUri(store.walls.toUri()));
             }
             case NOTES -> {
                 field(store.get("note"), "Notiz");
-                button("Speichern", 30, 212, 100, () -> store.set("note", input.getValue()));
+                button("Speichern", 30, wide ? 130 : 212, 100, () -> store.set("note", input.getValue()));
             }
             case INFO -> { }
             case MESSAGES -> {
@@ -87,15 +101,18 @@ class PhoneScreen extends Screen {
                 addRenderableWidget(target);
                 field("", "Nachricht");
                 input.setMaxLength(200);
-                button("Senden", 30, 212, 100, this::message);
+                button("Senden", 30, wide ? 130 : 212, 100, this::message);
             }
             case CALC -> {
                 field("", "z.B. 64*27+5");
-                button("=", 30, 212, 100, this::calculate);
+                button("=", 30, wide ? 130 : 212, 100, this::calculate);
             }
         }
         if (input != null && draft != null) input.setValue(draft);
-        if (page != Page.LOCK) button("●", 65, 236, 30, () -> open(Page.HOME));
+        if (page != Page.LOCK) {
+            if (wide) button("⌂", 222, 4, 24, () -> open(Page.HOME));
+            else button("●", 65, 236, 30, () -> open(Page.HOME));
+        }
     }
 
     private void button(String label, int bx, int by, int w, Runnable action) {
@@ -104,7 +121,11 @@ class PhoneScreen extends Screen {
     }
 
     private void field(String value, String hint) {
-        input = new EditBox(font, x + 14, y + 190, 132, 18, Component.literal(hint));
+        fieldAt(value, hint, 14, H > W ? 190 : 111, W - 28);
+    }
+
+    private void fieldAt(String value, String hint, int bx, int by, int fieldWidth) {
+        input = new EditBox(font, x + bx, y + by, fieldWidth, 18, Component.literal(hint));
         input.setMaxLength(450);
         input.setHint(Component.literal(hint));
         input.setValue(value);
@@ -172,6 +193,17 @@ class PhoneScreen extends Screen {
         store.set("wallpaper", wallpaper);
     }
 
+    void rotate() {
+        store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
+        rebuildWidgets();
+    }
+
+    private void openChannelPage(String suffix) {
+        String channel = store.get("twitch.channel").trim().toLowerCase(Locale.ROOT);
+        if (!channel.matches("[a-z0-9_]{1,25}")) { result = "Erst einen gültigen Kanal verbinden."; return; }
+        Blaze3D.openUri(URI.create("https://www.twitch.tv/" + channel + suffix));
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (input != null && input.isFocused() && event.isConfirmation()) {
@@ -193,8 +225,9 @@ class PhoneScreen extends Screen {
             public void button(String l, int bx, int by, int w, int h, int c, Runnable a) { }
         };
         Skin.frame(ui, store, x - 2, y, W + 4, H);
-        Wallpaper.draw(ui, store, 4, 6);
-        g.fill(x + 60, y + 6, x + 100, y + 13, 0xFF000000);
+        if (page == Page.TWITCH) g.fill(x + 4, y + 15, x + W - 4, y + H - 12, 0xFF0E0E10);
+        else Wallpaper.draw(ui, store, 4, 6);
+        g.fill(x + W / 2 - 20, y + 6, x + W / 2 + 20, y + 13, 0xFF000000);
 
         LocalDateTime now = LocalDateTime.now();
         g.text(font, Skin.time(store), x + 10, y + 8, 0xFFFFFFFF);
@@ -210,7 +243,7 @@ class PhoneScreen extends Screen {
             case WALLPAPER -> g.centeredText(font, "Wallpaper", x + W / 2, y + 24, 0xFFFFFFFF);
             case NOTES -> {
                 g.centeredText(font, "Notizen", x + W / 2, y + 24, 0xFFFFFFFF);
-                drawWrapped(g, List.of(store.get("note")), y + 42, y + 184);
+                drawWrapped(g, List.of(store.get("note")), y + 42, y + (W > H ? 104 : 184));
             }
             case MESSAGES, CALC -> {
                 g.centeredText(font, page == Page.CALC ? "Rechner" : "Nachrichten", x + W / 2, y + 24, 0xFFFFFFFF);
@@ -219,18 +252,21 @@ class PhoneScreen extends Screen {
             case INFO -> {
                 var p = minecraft.player;
                 if (p != null) drawWrapped(g, List.of("X: " + p.getBlockX(), "Y: " + p.getBlockY(), "Z: " + p.getBlockZ(),
-                    "Leben: " + (int) p.getHealth(), "FPS: " + minecraft.getFps()), y + 40, y + 200);
+                    "Leben: " + (int) p.getHealth(), "FPS: " + minecraft.getFps()), y + 40, y + (W > H ? 138 : 200));
             }
         }
         super.extractRenderState(g);
     }
 
     private void drawChat(GuiGraphicsExtractor g) {
-        g.fill(x + 8, y + 20, x + W - 8, y + 186, 0xCC18181B);
-        g.fill(x + 8, y + 20, x + W - 8, y + 34, 0xFF9146FF);
-        g.centeredText(font, chat == null ? "Twitch Login" : "#" + store.get("twitch.channel"), x + W / 2, y + 23, 0xFFFFFFFF);
-        if (chat != null) drawWrapped(g, chat.lines(), y + 38, y + 184);
-        else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + 42, y + 184);
+        boolean wide = W > H;
+        int top = wide ? 44 : 20;
+        int bottom = wide ? 106 : 186;
+        g.fill(x + 8, y + top, x + W - 8, y + bottom, 0xCC18181B);
+        g.fill(x + 8, y + top, x + W - 8, y + top + 14, 0xFF9146FF);
+        g.centeredText(font, chat == null ? "Twitch Login" : "#" + store.get("twitch.channel"), x + W / 2, y + top + 3, 0xFFFFFFFF);
+        if (chat != null) drawWrapped(g, chat.lines(), y + top + 18, y + bottom - 2);
+        else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + top + 22, y + bottom - 2);
     }
 
     /** Bricht Zeilen um und zeigt die neuesten, die hineinpassen. */

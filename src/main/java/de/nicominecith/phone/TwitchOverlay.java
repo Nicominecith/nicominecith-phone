@@ -54,6 +54,8 @@ final class TwitchOverlay {
     }
     static void adjustScale(String mode, int delta) { if (store != null) store.set(key(mode, "scale"), String.valueOf(clamp(scale(mode) + delta, 75, 150))); }
     static void adjustOpacity(String mode, int delta) { if (store != null) store.set(key(mode, "opacity"), String.valueOf(clamp(opacity(mode) + delta, 20, 100))); }
+    static void cycleScale(String mode) { if (store != null) store.set(key(mode, "scale"), String.valueOf(scale(mode) >= 150 ? 75 : scale(mode) + 10)); }
+    static void cycleOpacity(String mode) { if (store != null) store.set(key(mode, "opacity"), String.valueOf(opacity(mode) >= 100 ? 20 : opacity(mode) + 10)); }
     static int panelWidth(String mode) { return (int) ((mode.equals("hologram") ? 184 : 210) * scale(mode) / 100.0); }
     static int panelHeight(String mode) { return (int) (82 * scale(mode) / 100.0); }
     private static int parse(String value, int fallback) { try { return Integer.parseInt(value); } catch (NumberFormatException e) { return fallback; } }

@@ -27,7 +27,8 @@ class AppScreen extends Screen implements Ui {
     private long noticeUntil;
     private int x, y, scroll;
     private long watch, timerEnd, pulledAt, closingAt, appAt;
-    private boolean locked, confirmReset;
+    private boolean locked, confirmReset, confirmDelete;
+    private int settingsPage;
     private String pressedApp = "", infoApp = "";
     private long pressedAt;
     private boolean longPressOpened;
@@ -60,8 +61,15 @@ class AppScreen extends Screen implements Ui {
         rect(bx + w - 2, by, 2, h, 0x66000000);
     }
 
-    @Override public void rect(int rx, int ry, int w, int h, int color) { g.fill(x + rx, y + ry, x + rx + w, y + ry + h, color); }
-    @Override public void text(String s, int cx, int ty, int color) { g.centeredText(font, s, x + cx, y + ty, color); }
+    private boolean landscape() { return store.get("phone.orientation").equals("landscape"); }
+    @Override public void rect(int rx, int ry, int w, int h, int color) {
+        if (landscape()) g.fill(x + 220 - ry - h, y + rx, x + 220 - ry, y + rx + w, color);
+        else g.fill(x + rx, y + ry, x + rx + w, y + ry + h, color);
+    }
+    @Override public void text(String s, int cx, int ty, int color) {
+        if (landscape()) g.centeredText(font, s, x + 220 - ty, y + cx, color);
+        else g.centeredText(font, s, x + cx, y + ty, color);
+    }
     @Override public void button(String label, int bx, int by, int w, int h, int color, Runnable action) {
         block(bx, by, w, h, color);
         text(font.plainSubstrByWidth(label, w - 2), bx + w / 2, by + (h - 8) / 2, 0xFFFFFFFF);
@@ -88,6 +96,7 @@ class AppScreen extends Screen implements Ui {
         if (closingAt > 0 && System.currentTimeMillis() - closingAt >= 250) { super.onClose(); return; }
         if (!pressedApp.isEmpty() && !longPressOpened && System.currentTimeMillis() - pressedAt >= 500) {
             infoApp = pressedApp;
+            confirmDelete = false;
             longPressOpened = true;
         }
         if (game != null) game.tick();
@@ -105,8 +114,8 @@ class AppScreen extends Screen implements Ui {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         g = graphics;
-        x = (width - 152) / 2;
-        y = (height - 220) / 2;
+        x = landscape() ? width / 2 - 110 : (width - 152) / 2;
+        y = landscape() ? height / 2 - 76 : (height - 220) / 2;
         zones.clear();
         long now = System.currentTimeMillis();
         float p = closingAt > 0 ? 1 - Math.min(1f, (now - closingAt) / 250f) : Math.min(1f, (now - pulledAt) / 550f);
@@ -146,8 +155,9 @@ class AppScreen extends Screen implements Ui {
 
     private void appIcon(String name, int bx, int by, boolean label) {
         Icons.draw(this, name, bx, by, 3);
-        if (label) text(font.plainSubstrByWidth(name, 49), bx + 16, by + 35, 0xFFFFFFFF);
-        zones.add(new Zone(bx, by, 32, label ? 44 : 32, () -> openApp(name), name));
+        boolean showLabel = label && !store.get("home.labels").equals("false");
+        if (showLabel) text(font.plainSubstrByWidth(name, 49), bx + 16, by + 35, 0xFFFFFFFF);
+        zones.add(new Zone(bx, by, 32, showLabel ? 44 : 32, () -> openApp(name), name));
     }
 
     private void home() {
@@ -155,6 +165,7 @@ class AppScreen extends Screen implements Ui {
         all.removeAll(List.of(DOCK));
         for (String s : EXTRA) if (installed(s)) all.add(s);
         for (String s : Games.NAMES) if (installed(s)) all.add(s);
+        if (store.get("home.sort").equals("true")) all.sort(String.CASE_INSENSITIVE_ORDER);
         int pages = (all.size() + 8) / 9;
         if (scroll >= pages) scroll = 0;
         for (int i = scroll * 9; i < Math.min(all.size(), scroll * 9 + 9); i++)
@@ -164,8 +175,10 @@ class AppScreen extends Screen implements Ui {
             button(">", 114, 162, 18, 14, 0x66000000, () -> scroll = (scroll + 1) % pages);
             for (int i = 0; i < pages; i++) rect(76 - pages * 4 + i * 8, 167, 4, 4, i == scroll ? 0xFFFFFFFF : 0x66FFFFFF);
         }
-        rect(3, 180, 146, 40, 0x88000000);
-        for (int i = 0; i < DOCK.length; i++) appIcon(DOCK[i], 7 + i * 36, 184, false);
+        if (!store.get("home.dock").equals("false")) {
+            rect(3, 180, 146, 40, 0x88000000);
+            for (int i = 0; i < DOCK.length; i++) appIcon(DOCK[i], 7 + i * 36, 184, false);
+        }
     }
 
     private void toggle(String label, String key, boolean byDefault, int y0) {
@@ -176,20 +189,47 @@ class AppScreen extends Screen implements Ui {
     }
 
     private void settings() {
-        toggle("Sperrbildschirm", "lock", true, 18);
-        toggle("Animationen", "anim", true, 41);
-        toggle("12-Stunden-Uhr", "clock12", false, 64);
-        button("Twitch: " + TwitchOverlay.modeLabel(), 4, 87, 144, 20, 0xFF59328A, TwitchOverlay::cycleMode);
-        button("Chat Overlay bearbeiten", 4, 110, 144, 20, 0xFF59328A, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
-        button("Gehäuse: " + Skin.CASES[Skin.index(store)], 4, 133, 144, 20, 0xFF2D6CDF,
-            () -> store.set("case", String.valueOf((Skin.index(store) + 1) % Skin.CASES.length)));
-        button("Wallpaper ändern", 4, 156, 144, 20, 0xFF2D6CDF, () -> openApp("Wallpaper"));
-        button(confirmReset ? "Wirklich löschen?" : "Downloads zurücksetzen", 4, 179, 144, 20, 0xFFB03030, () -> {
-            if (confirmReset) { store.set("installed", ""); DOWNLOADS.clear(); }
-            confirmReset = !confirmReset;
-        });
-        text(font.plainSubstrByWidth(store.get("update.status"), 144), 76, 203, 0xFFAAAAAA);
-        text("Nicominecith Phone 1.9.0", 76, 215, 0xFF888899);
+        String[] pages = {"Allgemein", "Startbildschirm", "Twitch"};
+        text(pages[settingsPage], 76, 17, 0xFFAAAAAA);
+        switch (settingsPage) {
+            case 0 -> {
+                toggle("Sperrbildschirm", "lock", true, 38);
+                toggle("Animationen", "anim", true, 61);
+                toggle("12-Stunden-Uhr", "clock12", false, 84);
+                button("Gehäuse: " + Skin.CASES[Skin.index(store)], 4, 111, 144, 20, 0xFF2D6CDF,
+                    () -> store.set("case", String.valueOf((Skin.index(store) + 1) % Skin.CASES.length)));
+                button("Wallpaper ändern", 4, 134, 144, 20, 0xFF2D6CDF, () -> openApp("Wallpaper"));
+                button(confirmReset ? "Wirklich löschen?" : "Downloads zurücksetzen", 4, 157, 144, 20, 0xFFB03030, () -> {
+                    if (confirmReset) { store.set("installed", ""); DOWNLOADS.clear(); }
+                    confirmReset = !confirmReset;
+                });
+                text(font.plainSubstrByWidth(store.get("update.status"), 144), 76, 186, 0xFFAAAAAA);
+                text("Nicominecith Phone 1.10.0", 76, 201, 0xFF888899);
+            }
+            case 1 -> {
+                toggle("App-Namen anzeigen", "home.labels", true, 38);
+                toggle("Dock anzeigen", "home.dock", true, 61);
+                toggle("Apps alphabetisch", "home.sort", false, 84);
+                toggle("Löschen bestätigen", "apps.confirmDelete", true, 107);
+                button("Ausrichtung: " + (landscape() ? "Querformat" : "Hochformat"), 4, 134, 144, 20, 0xFF2D6CDF,
+                    () -> store.set("phone.orientation", landscape() ? "portrait" : "landscape"));
+                text("Drehen: R (frei belegbar)", 76, 164, 0xFFBBBBBB);
+            }
+            default -> {
+                button("Twitch: " + TwitchOverlay.modeLabel(), 4, 38, 144, 20, 0xFF59328A, TwitchOverlay::cycleMode);
+                button("Chat Overlay bearbeiten", 4, 61, 144, 20, 0xFF59328A, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
+                button("Skalierung: " + TwitchOverlay.scale(TwitchOverlay.mode()) + "%", 4, 84, 144, 20, 0xFF59328A,
+                    () -> TwitchOverlay.cycleScale(TwitchOverlay.mode()));
+                button("Deckkraft: " + TwitchOverlay.opacity(TwitchOverlay.mode()) + "%", 4, 107, 144, 20, 0xFF59328A,
+                    () -> TwitchOverlay.cycleOpacity(TwitchOverlay.mode()));
+                text("Skalierung und Deckkraft", 76, 147, 0xFFBBBBBB);
+                text("ändern sich in 10%-Schritten.", 76, 160, 0xFFBBBBBB);
+            }
+        }
+        button("‹", 4, 211, 24, 16, 0xFF3A3A40, () -> settingsPage = Math.floorMod(settingsPage - 1, pages.length));
+        button("Seite " + (settingsPage + 1) + "/" + pages.length, 34, 211, 84, 16, 0xFF303038,
+            () -> settingsPage = (settingsPage + 1) % pages.length);
+        button("›", 124, 211, 24, 16, 0xFF3A3A40, () -> settingsPage = (settingsPage + 1) % pages.length);
     }
 
     private void app() {
@@ -341,12 +381,20 @@ class AppScreen extends Screen implements Ui {
             });
         } else if (installed(infoApp)) {
             button("Öffnen", 14, 122, 58, 20, 0xFF2D6CDF, () -> openApp(infoApp));
-            if (removable(infoApp)) button("Löschen", 78, 122, 60, 20, 0xFFB03030, () -> uninstall(infoApp));
+            if (removable(infoApp)) button("Löschen", 78, 122, 60, 20, 0xFFB03030, () -> {
+                if (store.get("apps.confirmDelete").equals("false")) uninstall(infoApp);
+                else confirmDelete = true;
+            });
         } else {
             text("System-Apps können nicht", 76, 119, 0xFFAAAAAA);
             text("entfernt werden.", 76, 130, 0xFFAAAAAA);
         }
-        button("Zurück", 40, 178, 72, 20, 0xFF3A3A40, () -> infoApp = "");
+        if (confirmDelete && !infoApp.isEmpty() && removable(infoApp)) {
+            text("App wirklich löschen?", 76, 153, 0xFFFFAAAA);
+            button("Ja", 26, 160, 44, 18, 0xFFB03030, () -> { confirmDelete = false; uninstall(infoApp); });
+            button("Nein", 82, 160, 44, 18, 0xFF3A3A40, () -> confirmDelete = false);
+        }
+        button("Zurück", 40, 184, 72, 20, 0xFF3A3A40, () -> { infoApp = ""; confirmDelete = false; });
     }
 
     private void uninstall(String name) {
@@ -355,6 +403,7 @@ class AppScreen extends Screen implements Ui {
         store.set("installed", String.join(",", names));
         DOWNLOADS.remove(name);
         infoApp = "";
+        confirmDelete = false;
         notice = name + " gelöscht";
         noticeUntil = System.currentTimeMillis() + 2500;
     }
@@ -370,6 +419,7 @@ class AppScreen extends Screen implements Ui {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x() - x, my = event.y() - y;
+        if (landscape()) { double oldX = mx; mx = my; my = 220 - oldX; }
         for (Zone z : List.copyOf(zones))
             if (mx >= z.x && mx < z.x + z.w && my >= z.y && my < z.y + z.h) {
                 if (!infoApp.isEmpty()) { z.action.run(); return true; }
@@ -390,7 +440,7 @@ class AppScreen extends Screen implements Ui {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (!pressedApp.isEmpty()) {
             if (!longPressOpened) {
-                if (System.currentTimeMillis() - pressedAt >= 500) infoApp = pressedApp;
+                if (System.currentTimeMillis() - pressedAt >= 500) { infoApp = pressedApp; confirmDelete = false; }
                 else openApp(pressedApp);
             }
             pressedApp = "";

@@ -14,11 +14,16 @@ public class PhoneMod implements ClientModInitializer {
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nicophone", "main"));
         // Keep one shortcut so Minecraft's built-in key bindings cannot overlap.
         var open = key("open", InputConstants.KEY_K, category);
+        var rotate = key("rotate", InputConstants.KEY_R, category);
         var data = new Store(FabricLoader.getInstance().getConfigDir());
         TwitchOverlay.register(data);
         AutoUpdater.check(data);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
+            while (rotate.consumeClick()) {
+                if (mc.screen instanceof PhoneScreen phone) phone.rotate();
+                else data.set("phone.orientation", data.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
+            }
         });
     }
 
