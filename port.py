@@ -34,8 +34,8 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = s.replace('KeyMappingHelper.registerKeyMapping', 'KeyBindingHelper.registerKeyBinding')
         s = s.replace('net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry',
                       'net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback')
-        s = s.replace('HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), TwitchOverlay::render);',
-                      'HudRenderCallback.EVENT.register((graphics, tickCounter) -> render(graphics));')
+        s = re.sub(r'HudElementRegistry\.addLast\(Identifier\.fromNamespaceAndPath\("nicophone", "twitch_panel"\),\s*\(graphics, deltaTracker\) -> render\(graphics\)\);',
+                   'HudRenderCallback.EVENT.register((graphics, tickCounter) -> render(graphics));', s)
     if v < (1, 21, 11):
         s = s.replace('net.minecraft.resources.Identifier', 'net.minecraft.resources.ResourceLocation')
         s = s.replace('Identifier.fromNamespaceAndPath', 'ResourceLocation.fromNamespaceAndPath')

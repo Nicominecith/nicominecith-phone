@@ -12,6 +12,12 @@
 - Im Twitch-Bildschirm mit „Ansicht“ oder in Einstellungen zwischen Hologramm, kompaktem Overlay und Aus umschalten.
 - Das Streamvideo öffnet sich im Browser; Minecraft rendert in dieser Mod keine Twitch-Videofläche.
 
+## NoRisk Client
+
+- Läuft als normale Fabric-Mod im NoRisk-Profil; es gibt keine NoRisk-exklusive API oder Client-Dateien.
+- Im NoRisk Launcher ein Fabric-Profil mit passender Minecraft-Version auswählen und die Phone-JAR sowie Fabric API zu diesem Profil hinzufügen.
+- Der Workflow baut getrennte JARs für 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3 und 26.4.
+
 ## Updates
 
 - Beim Start wird das neueste GitHub-Release für dieselbe Minecraft-Version geprüft und geladen.

@@ -6,6 +6,8 @@ Projekt auf GitHub aktualisieren (Bazzite/Linux):
 
 Voraussetzungen: Git und GitHub CLI (`gh`) sind installiert und dein GitHub-Konto darf in Nicominecith/nicominecith-phone pushen. Beim ersten Aufruf öffnet `gh` den Browser für die Anmeldung. Das Skript pusht den Quellcode; GitHub Actions baut danach Releases für die unterstützten Minecraft-Versionen.
 
+NoRisk Client: Ein Fabric-Profil für deine Minecraft-Version erstellen. Im Profil unter Content/Mods die passende Phone-JAR und Fabric API hinzufügen. Die Profile verwalten ihre Mods getrennt.
+
 Updates im Spiel: Die Mod prüft beim Start das neueste GitHub-Release für deine Minecraft-Version, lädt es und installiert es nach dem Beenden von Minecraft.
 
 Taste: K öffnet das Handy. Unter Optionen → Steuerung kannst du die Taste ändern. Weitere Apps öffnest du über das Telefon.
