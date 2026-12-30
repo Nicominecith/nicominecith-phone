@@ -58,7 +58,7 @@ class PhoneScreen extends Screen {
                 else {
                     button("Senden", 14, 212, 46, () -> { chat.send(input.getValue()); input.setValue(""); });
                     button("Stream ▶", 64, 212, 48, () -> Blaze3D.openUri(URI.create("https://www.twitch.tv/" + store.get("twitch.channel"))));
-                    button("Ansicht", 114, 212, 32, TwitchOverlay::cycleMode);
+                    button("Edit", 114, 212, 32, () -> minecraft.gui.setScreen(new OverlayEditorScreen()));
                 }
             }
             case WALLPAPER -> {

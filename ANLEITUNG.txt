@@ -1,18 +1,20 @@
-Nicominecith Phone 1.8.0
+Nicominecith Phone 1.9.0
 
 Projekt auf GitHub aktualisieren (Bazzite/Linux):
-  cd ~/Downloads/Nicominecith-Phone-1.8
+  cd ~/Downloads/Nicominecith-Phone-1.9
   bash update.sh
 
 Voraussetzungen: Git und GitHub CLI (`gh`) sind installiert und dein GitHub-Konto darf in Nicominecith/nicominecith-phone pushen. Beim ersten Aufruf öffnet `gh` den Browser für die Anmeldung. Das Skript pusht den Quellcode; GitHub Actions baut danach Releases für die unterstützten Minecraft-Versionen.
 
-NoRisk Client: Ein Fabric-Profil für deine Minecraft-Version erstellen. Im Profil unter Content/Mods die passende Phone-JAR und Fabric API hinzufügen. Die Profile verwalten ihre Mods getrennt.
+NoRisk Client: Ein Fabric-Profil für deine Minecraft-Version erstellen. Im Profil unter Content/Mods die passende Phone-JAR und Fabric API hinzufügen. Die Profile verwalten ihre Mods getrennt. Für eigene JARs im Profil auf Content ziehen oder über „Open Folder“ in den mods-Ordner kopieren.
 
 Updates im Spiel: Die Mod prüft beim Start das neueste GitHub-Release für deine Minecraft-Version, lädt es und installiert es nach dem Beenden von Minecraft.
+
+Store-Downloads lassen sich über „Abbrechen“ anhalten. App-Icons etwa eine halbe Sekunde halten öffnet App-Info; installierte Store-Apps können dort gelöscht werden.
 
 Taste: K öffnet das Handy. Unter Optionen → Steuerung kannst du die Taste ändern. Weitere Apps öffnest du über das Telefon.
 Wallpaper: PNG/JPG nach config/nicophone/wallpapers kopieren.
 
 Twitch: Twitch öffnen, Kanal eintippen und „Mit Twitch anmelden“ drücken. Im Browser den im Spiel angezeigten Code bestätigen. Danach „Chat verbinden“ drücken. Es wird kein Client-Secret verwendet.
 
-Mit „Ansicht“ im Twitch-Fenster oder in Einstellungen kannst du zwischen Hologramm, Overlay und Aus umschalten. Das Streamvideo wird im Browser geöffnet; der Chat bleibt im Spiel sichtbar.
+In Einstellungen kannst du den Twitch-Chat zwischen Hologramm, Overlay und Aus umschalten und mit „Chat Overlay bearbeiten“ positionieren, skalieren und abdunkeln/aufhellen. Das Streamvideo wird im Browser geöffnet; der Chat bleibt im Spiel sichtbar.

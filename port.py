@@ -49,7 +49,7 @@ dep = 'modImplementation' if old else 'implementation'
 mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
-version = '1.8.0+{mc}'
+version = '1.9.0+{mc}'
 dependencies {{
     minecraft 'com.mojang:minecraft:{mc}'
     {mappings}

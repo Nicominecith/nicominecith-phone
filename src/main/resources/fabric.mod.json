@@ -3,7 +3,7 @@
   "id": "nicophone",
   "version": "${version}",
   "name": "Nicominecith Phone",
-  "description": "Dein Handy in Minecraft mit Twitch Device-Code-Login, schwebender Twitch-Chatkarte, Overlay-Modus und automatischen GitHub-Updates. Fabric-Mod für Fabric-Profile, auch im NoRisk Client.",
+  "description": "Dein Handy in Minecraft mit Twitch Device-Code-Login, bearbeitbarer Chatkarte, App-Info und abbrechbaren Downloads. Fabric-Mod für Fabric-Profile, auch im NoRisk Client.",
   "icon": "assets/nicophone/icon.png",
   "environment": "client",
   "entrypoints": {

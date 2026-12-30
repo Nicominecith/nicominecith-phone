@@ -1,4 +1,4 @@
-# Nicominecith Phone 1.8.0
+# Nicominecith Phone 1.9.0
 
 ## Twitch Login
 
@@ -29,3 +29,10 @@
 K öffnet das Telefon. Unter Optionen → Steuerung kannst du K ändern. Die übrigen Apps haben keine separaten Mod-Tasten.
 
 Wallpaper: PNG/JPG nach `config/nicophone/wallpapers` kopieren.
+
+## Bedienung und Symbole
+
+- Twitch-Overlay in Einstellungen über „Chat Overlay bearbeiten“ direkt im Spiel ziehen; Größe und Deckkraft lassen sich dort ändern.
+- App-Icon etwa eine halbe Sekunde gedrückt halten, um App-Info zu öffnen. Installierte Store-Apps lassen sich dort öffnen oder löschen; System-Apps bleiben installiert.
+- Laufende Store-Downloads haben jetzt „Abbrechen“; „Downloads zurücksetzen“ beendet ebenfalls alle laufenden Downloads.
+- Die App-Kacheln zeigen zusätzlich ein gut lesbares Zeichen, wenn ein Resource Pack die kleinen Pixelmuster schwer erkennbar macht.

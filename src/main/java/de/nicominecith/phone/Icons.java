@@ -36,7 +36,7 @@ final class Icons {
         Map.entry("Reaktion", i(0xC0392B, "0E1C38FE1C387060")));
 
     static void draw(Ui u, String name, int x, int y, int px) {
-        Icon icon = ALL.get(name);
+        Icon icon = ALL.getOrDefault(name, i(0x555560, "7E4242424242427E"));
         int size = px * 8 + 8;
         u.rect(x + 1, y, size - 2, size, icon.color);
         u.rect(x, y + 1, size, size - 2, icon.color);
@@ -47,5 +47,26 @@ final class Icons {
             for (int col = 0; col < 8; col++)
                 if ((line & 128 >> col) != 0) u.rect(x + 4 + col * px, y + 4 + row * px, px, px, 0xFFFFFFFF);
         }
+        // Keep every icon recognizable even with resource packs or tiny GUI scales
+        // that make the 8x8 pixel mark hard to see.
+        String mark = switch (name) {
+            case "Store" -> "$";
+            case "Telefon" -> "P";
+            case "Nachrichten" -> "M";
+            case "Notizen" -> "N";
+            case "Rechner" -> "=";
+            case "Uhr" -> "U";
+            case "Kalender" -> "K";
+            case "Wetter" -> "W";
+            case "Kompass" -> "+";
+            case "Twitch" -> "T";
+            case "Wallpaper" -> "W";
+            case "Einstellungen" -> "E";
+            case "Nether" -> "N";
+            case "Wegpunkte" -> "W";
+            case "Werkzeug" -> "X";
+            default -> name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        };
+        u.text(mark, x + size / 2, y + size / 2 - 5, 0xFFFFFFFF);
     }
 }
