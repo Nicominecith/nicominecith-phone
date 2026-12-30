@@ -16,6 +16,6 @@ final class Sounds {
     private static void play(Store s, float pitch, float volume) {
         if (s.get("sounds").equals("false")) return;
         Minecraft.getInstance().getSoundManager()
-            .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, volume));
+            .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch, volume));
     }
 }

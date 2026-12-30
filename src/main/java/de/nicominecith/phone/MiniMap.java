@@ -40,11 +40,34 @@ final class MiniMap {
                 for (end = col + 1; end < W && pixels[row * W + end] == color; end++) { }
                 u.rect(6 + col * 2, 18 + row * 2, (end - col) * 2, 2, color);
             }
-        u.round(73, 95, 7, 7, 0xFFFFFFFF);
-        u.rect(75, 97, 3, 3, 0xFF2D6CDF);
         float yaw = mc.player.getYRot() * (float) Math.PI / 180;
-        u.rect(75 - Math.round((float) Math.sin(yaw) * 6), 97 + Math.round((float) Math.cos(yaw) * 6), 3, 3, 0xFF2D6CDF);
-        u.text("N", 76, 20, 0xFFFFFFFF);
+        float fx = -(float) Math.sin(yaw), fz = (float) Math.cos(yaw);
+        u.round(70, 92, 13, 13, 0x552D6CDF);
+        for (int k = 0; k <= 7; k++) {
+            int half = (7 - k) / 2;
+            for (int side = -half; side <= half; side++)
+                u.rect(75 + Math.round(fx * (k - 2) - fz * side), 97 + Math.round(fz * (k - 2) + fx * side), 2, 2, 0xFF1A73E8);
+        }
+        u.round(6, 18, 140, 14, 0xEEFFFFFF);
+        String[] dirs = {"Süden", "Westen", "Norden", "Osten"};
+        u.text("Blick: " + dirs[Math.floorMod(Math.round(mc.player.getYRot() / 90f), 4)] + "  (N oben)", 76, 21, 0xFF303040);
+        if (target != null) {
+            int dx = target[0] - mc.player.getBlockX(), dz = target[1] - mc.player.getBlockZ();
+            int px = Math.max(8, Math.min(140, 76 + dx / zoom * 2)), py = Math.max(36, Math.min(166, 98 + dz / zoom * 2));
+            u.round(px - 3, py - 8, 7, 7, 0xFFEA4335);
+            u.rect(px, py - 2, 1, 4, 0xFFEA4335);
+            u.round(36, 164, 80, 12, 0xEE000000);
+            u.text("Ziel: " + (int) Math.hypot(dx, dz) + " m", 76, 166, 0xFFFFFFFF);
+        }
+    }
+
+    /** Gespeichertes Ziel als {x, z}. */
+    private int[] target;
+
+    void load(Store store) {
+        String[] parts = store.get("map.target").split(",");
+        try { target = new int[]{Integer.parseInt(parts[0]), Integer.parseInt(parts[1])}; }
+        catch (RuntimeException e) { target = null; }
     }
 
     private void update() {

@@ -13,5 +13,7 @@ interface Ui {
         rect(x + 1, y + h - 2, w - 2, 1, color);
         rect(x + 2, y + h - 1, w - 4, 1, color);
     }
+    /** Bild aus assets/nicophone/textures, ohne Endung. */
+    default void image(String name, int x, int y, int w, int h) { }
     void button(String label, int x, int y, int w, int h, int color, Runnable action);
 }

@@ -15,10 +15,12 @@ class AppScreen extends Screen implements Ui {
     private static final String[] BASE = {"Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr",
         "Kalender", "Wetter", "Kompass", "Twitch", "WhatsApp", "Musik", "YouTube", "Maps", "Galerie", "Wecker", "Banking", "Shoppingliste", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text"};
     private static final String[] DOCK = {"Telefon", "Nachrichten", "Rechner", "Einstellungen"};
-    private static final String[] EXTRA = {"Würfel", "Münzwurf", "Spielzeit", "Ping", "Nether", "Wegpunkte", "Werkzeug"};
+    private static final String[] EXTRA = {"Taschenlampe", "Stacks", "Schere Stein Papier", "Würfel", "Münzwurf", "Spielzeit", "Ping", "Nether", "Wegpunkte", "Werkzeug"};
     private static final long STARTED = System.currentTimeMillis();
     private int dice;
-    private String coin = "";
+    private String coin = "", duel = "Wähle!";
+    private int items = 64;
+    private boolean lamp;
     private Gallery gallery;
     private final MiniMap map = new MiniMap();
     private static final Map<String, Long> DOWNLOADS = new HashMap<>();
@@ -68,6 +70,7 @@ class AppScreen extends Screen implements Ui {
     @Override public void rect(int rx, int ry, int w, int h, int color) {
         g.fill(x + rx, y + ry, x + rx + w, y + ry + h, color);
     }
+    @Override public void image(String name, int ix, int iy, int w, int h) { Images.draw(g, name, x + ix, y + iy, w, h); }
     @Override public void text(String s, int cx, int ty, int color) {
         g.centeredText(font, s, x + cx, y + ty, color);
     }
@@ -499,10 +502,40 @@ class AppScreen extends Screen implements Ui {
                     text("gesperrt", 76, 104, 0xFFFF6961);
                     break;
                 }
+                map.load(store);
                 map.draw(this);
+                button("Ziel hier", 8, 206, 66, 14, 0xFF1A73E8, () -> store.set("map.target", p.getBlockX() + "," + p.getBlockZ()));
+                button("Ziel weg", 78, 206, 66, 14, 0xFF55555C, () -> store.set("map.target", ""));
                 button("+", 8, 188, 20, 16, 0xFF3A3A40, () -> map.zoom = Math.max(1, map.zoom / 2));
                 button("-", 124, 188, 20, 16, 0xFF3A3A40, () -> map.zoom = Math.min(4, map.zoom * 2));
                 text(p.getBlockX() + " / " + p.getBlockZ(), 76, 192, 0xFFFFFFFF);
+            }
+            case "Taschenlampe" -> {
+                if (lamp) round(4, 20, 144, 150, 0xFFFFFFE8);
+                button(lamp ? "Aus" : "An", 46, 180, 60, 22, 0xFF2D6CDF, () -> lamp = !lamp);
+            }
+            case "Stacks" -> {
+                text(items + " Items", 76, 30, 0xFFFFFFFF);
+                text(items / 64 + " Stacks + " + items % 64, 76, 46, 0xFF88DD88);
+                text(String.format(Locale.GERMAN, "%.2f Shulkerkisten", items / 1728.0), 76, 62, 0xFFBF89FF);
+                int[] steps = {1, 16, 64, 1728};
+                for (int i = 0; i < steps.length; i++) {
+                    int step = steps[i];
+                    button("+" + step, 10, 80 + i * 24, 62, 20, 0xFF2D6CDF, () -> items = Math.min(1_000_000, items + step));
+                    button("-" + step, 80, 80 + i * 24, 62, 20, 0xFF3A3A40, () -> items = Math.max(0, items - step));
+                }
+            }
+            case "Schere Stein Papier" -> {
+                text(duel, 76, 60, 0xFFFFFFFF);
+                String[] moves = {"Schere", "Stein", "Papier"};
+                for (int i = 0; i < 3; i++) {
+                    int mine = i;
+                    button(moves[i], 26, 100 + i * 28, 100, 22, 0xFF2D6CDF, () -> {
+                        int other = new Random().nextInt(3);
+                        int result = Math.floorMod(mine - other, 3);
+                        duel = moves[other] + ": " + (result == 0 ? "Gleich!" : result == 1 ? "Gewonnen!" : "Verloren!");
+                    });
+                }
             }
             default -> { }
         }

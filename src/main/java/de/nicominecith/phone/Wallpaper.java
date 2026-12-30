@@ -13,7 +13,8 @@ final class Wallpaper {
     private static int[] pixels;
 
     static void draw(Ui u, Store store, int left, int top) {
-        String name = store.get("wallpaper");
+        String name = store.get("wallpaper").isEmpty() ? "mc1" : store.get("wallpaper");
+        if (name.matches("mc[1-4]")) { u.image("wallpaper/" + name, left, top, W * 2, H * 2); return; }
         if (!name.equals(loaded)) load(store.walls, name);
         if (pixels != null) {
             for (int i = 0; i < W * H; i++) u.rect(left + i % W * 2, top + i / W * 2, 2, 2, pixels[i]);

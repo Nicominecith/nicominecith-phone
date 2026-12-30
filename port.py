@@ -37,6 +37,10 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = re.sub(r'super\.extractRenderState\((\w+)\)', rf'super.{name}(\1, mouseX, mouseY, delta)', s)
     if v < (26, 3):
         s = s.replace('com.mojang.blaze3d.Blaze3D', 'net.minecraft.util.Util').replace('Blaze3D.openUri(', 'Util.getPlatform().openUri(')
+    if v < (26, 4):
+        s = s.replace('UI_BUTTON_CLICK, pitch', 'UI_BUTTON_CLICK.value(), pitch')
+        s = s.replace('net.minecraft.client.gui.GuiPipeline', 'net.minecraft.client.renderer.RenderPipelines')
+        s = s.replace('GuiPipeline.TEXTURED', 'RenderPipelines.GUI_TEXTURED')
     if v < (26, 2):
         s = s.replace('.gui.setScreen(', '.setScreen(')
         s = s.replace('.gui.hud.isHidden()', '.options.hideGui')

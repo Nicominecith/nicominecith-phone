@@ -174,11 +174,16 @@ class PhoneScreen extends Screen {
                     String id = String.valueOf(i);
                     button("Farbe " + (i + 1), i % 2 == 0 ? 14 : 84, 40 + i / 2 * 22, 62, () -> pick(id));
                 }
+                String[] looks = {"Java", "Bundle", "Bedrock", "Bedrock 2"};
+                for (int i = 0; i < looks.length; i++) {
+                    String id = "mc" + (i + 1);
+                    button(looks[i], i % 2 == 0 ? 14 : 84, (wide ? 84 : 92) + i / 2 * 22, 62, () -> pick(id));
+                }
                 List<Path> files = store.wallpapers();
-                int fileLimit = wide ? 2 : 5;
+                int fileLimit = wide ? 0 : 2;
                 for (int i = 0; i < Math.min(fileLimit, files.size()); i++) {
                     String name = files.get(i).getFileName().toString();
-                    button(font.plainSubstrByWidth(name, wide ? 220 : 120), 14, (wide ? 92 : 92) + i * 22, wide ? 232 : 132, () -> pick(name));
+                    button(font.plainSubstrByWidth(name, wide ? 220 : 120), 14, 142 + i * 22, wide ? 232 : 132, () -> pick(name));
                 }
                 button("Ordner öffnen", 14, wide ? 130 : 205, 132, () -> Blaze3D.openUri(store.walls.toUri()));
             }
@@ -536,6 +541,7 @@ class PhoneScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         Ui ui = new Ui() {
             public void rect(int rx, int ry, int w, int h, int c) { g.fill(x + rx, y + ry, x + rx + w, y + ry + h, c); }
+            public void image(String n, int ix, int iy, int w, int h) { Images.draw(g, n, x + ix, y + iy, w, h); }
             public void text(String t, int cx, int ty, int c) { }
             public void button(String l, int bx, int by, int w, int h, int c, Runnable a) { }
         };
