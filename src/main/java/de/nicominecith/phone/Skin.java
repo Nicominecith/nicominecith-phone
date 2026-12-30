@@ -15,13 +15,11 @@ final class Skin {
 
     static void frame(Ui u, Store s, int x, int y, int w, int h) {
         int[] c = COLORS[index(s)];
-        u.rect(x + 3, y - 2, w - 6, h + 4, c[1]);
-        u.rect(x - 2, y + 3, w + 4, h - 6, c[1]);
-        u.rect(x, y, w, h, c[0]);
-        u.rect(x, y, w, 1, 0x66FFFFFF);
-        u.rect(x, y, 1, h, 0x66FFFFFF);
-        u.rect(x + w, y + 40, 4, 24, c[1]);
-        u.rect(x + 6, y + 6, w - 12, h - 12, 0xFF101018);
+        u.round(x + w, y + 46, 4, 28, c[1]);
+        u.round(x - 4, y + 36, 4, 16, c[1]);
+        u.round(x - 3, y - 3, w + 6, h + 6, c[1]);
+        u.round(x - 1, y - 1, w + 2, h + 2, c[0]);
+        u.round(x + 3, y + 3, w - 6, h - 6, 0xFF0B0B10);
     }
 
     static String time(Store s) {

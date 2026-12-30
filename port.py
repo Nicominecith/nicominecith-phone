@@ -37,9 +37,6 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = re.sub(r'super\.extractRenderState\((\w+)\)', rf'super.{name}(\1, mouseX, mouseY, delta)', s)
     if v < (26, 3):
         s = s.replace('com.mojang.blaze3d.Blaze3D', 'net.minecraft.util.Util').replace('Blaze3D.openUri(', 'Util.getPlatform().openUri(')
-    if v < (26, 4):
-        s = s.replace('SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.08F, 0.55F)',
-                      'SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.08F)')
     if v < (26, 2):
         s = s.replace('.gui.setScreen(', '.setScreen(')
         s = s.replace('.gui.hud.isHidden()', '.options.hideGui')

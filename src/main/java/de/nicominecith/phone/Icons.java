@@ -2,54 +2,90 @@ package de.nicominecith.phone;
 
 import java.util.Map;
 
-/** Eigene 8x8-Pixel-Logos: Hintergrundfarbe und Muster (eine Zeile = zwei Hex-Zeichen). */
+/** Eigene 12x12-Pixel-Logos: '#' ist weiß, 'a' die Akzentfarbe, '.' durchsichtig. */
 final class Icons {
-    private record Icon(int color, String bits) {}
+    private record Icon(int color, int accent, String art) {}
 
-    private static Icon i(int color, String bits) { return new Icon(0xFF000000 | color, bits); }
+    private static final Icon UNKNOWN = new Icon(0xFF55555F, 0xFFFFFFFF, "");
 
     private static final Map<String, Icon> ALL = Map.ofEntries(
-        Map.entry("Store", i(0x2D6CDF, "3C7EFFFFDBDBFFFF")),
-        Map.entry("Telefon", i(0x34A853, "60F0F060606C1E0E")),
-        Map.entry("Nachrichten", i(0x30B0C7, "003C7E7E7E7E3C00")),
-        Map.entry("Notizen", i(0xD9A400, "7E7E42427E42427E")),
-        Map.entry("Rechner", i(0x555560, "7E427E00DB00DBDB")),
-        Map.entry("Uhr", i(0x202028, "3C4291919D81423C")),
-        Map.entry("Kalender", i(0xD64541, "7E7E42427E42427E")),
-        Map.entry("Wetter", i(0x3A8DDE, "060F366F81FF7E00")),
-        Map.entry("Kompass", i(0x8E5B3A, "3C428995A991423C")),
-        Map.entry("Twitch", i(0x7D4CDB, "7C7E66667E7C6060")),
-        Map.entry("Wallpaper", i(0x2E8B57, "FF81859DA1D3FFFF")),
-        Map.entry("Einstellungen", i(0x70707A, "185A3CE7E73C5A18")),
-        Map.entry("Paint", i(0xE94F85, "3C7EFFFFFFFF7E3C")),
-        Map.entry("Kamera", i(0x526B83, "3C7E6666667E3C00")),
-        Map.entry("Text", i(0xE3D675, "FF81BDA5A5BD81FF")),
-        Map.entry("Tetris", i(0x6A50C8, "0C0C3C3C0C0C3C3C")),
-        Map.entry("Nether", i(0x8B1E1E, "7E5A424242425A7E")),
-        Map.entry("Wegpunkte", i(0xE0662F, "3C7E66667E3C1818")),
-        Map.entry("Werkzeug", i(0x4A6FA5, "788CC6450B101020")),
-        Map.entry("Block Runner", i(0xB5651D, "181800FEB8285C86")),
-        Map.entry("Snake", i(0x1E6B30, "00F8087840780600")),
-        Map.entry("TicTacToe", i(0x6A3D9A, "A55A5AA518242418")),
-        Map.entry("Memory", i(0xC2457A, "E7A5E700E7A5E700")),
-        Map.entry("2048", i(0xB8860B, "EEAAEE0077550077")),
-        Map.entry("Minensucher", i(0x3F4A55, "040818FFBDFF7E3C")),
-        Map.entry("Creeper-Klick", i(0x3FA34D, "00666618183C3C24")),
-        Map.entry("Lichter aus", i(0x2B2B55, "3C7E7E7E3C183C18")),
-        Map.entry("Zahlenraten", i(0x007C89, "3C660C1818001818")),
-        Map.entry("Reaktion", i(0xC0392B, "0E1C38FE1C387060")));
+        Map.entry("Store", new Icon(0xFF2D6CDF, 0xFF2D6CDF,
+            "....####....|...#....#...|...#....#...|.##########.|.##########.|.###a##a###.|.####aa####.|.##########.|.##########.|.##########.|..########..|............")),
+        Map.entry("Telefon", new Icon(0xFF34A853, 0xFFFFFFFF,
+            "............|.###........|.####.......|.####.......|..##........|..##........|...##.......|....##...##.|.....##.####|......######|........###.|............")),
+        Map.entry("Nachrichten", new Icon(0xFF30B0C7, 0xFF30B0C7,
+            "............|..########..|.##########.|############|##aa#aa#aa##|##aa#aa#aa##|############|.##########.|..########..|..###.......|..##........|............")),
+        Map.entry("Notizen", new Icon(0xFFE0A800, 0xFFB08300,
+            "..########..|..########..|..#aaaaaa#..|..########..|..#aaaaaa#..|..########..|..#aaaaaa#..|..########..|..#aaaa###..|..########..|..########..|............")),
+        Map.entry("Rechner", new Icon(0xFF55555F, 0xFFFFA033,
+            "..########..|..#aaaaaa#..|..#aaaaaa#..|..########..|..#.##.##a..|..########..|..#.##.##a..|..########..|..#.##.##a..|..########..|..########..|............")),
+        Map.entry("Uhr", new Icon(0xFF1C1C24, 0xFFFF9F0A,
+            "....####....|..########..|.####a#####.|.####a#####.|#####a######|#####a######|#####aaaa###|############|.##########.|.##########.|..########..|....####....")),
+        Map.entry("Kalender", new Icon(0xFFD64541, 0xFFD64541,
+            "..#......#..|.###....###.|############|############|#aaaaaaaaaa#|############|#a##a##a##a#|############|#a##a##..##.|############|############|............")),
+        Map.entry("Wetter", new Icon(0xFF3A8DDE, 0xFFFFD60A,
+            "........aa..|......aaaaaa|......aaaaaa|...####aaaa.|..######aa..|.########...|.##########.|############|############|.##########.|............|............")),
+        Map.entry("Kompass", new Icon(0xFF8E5B3A, 0xFFFF5247,
+            "....####....|..##....##..|.#.......a#.|.#.....aaa#.|#.....aaa..#|#....#aa...#|#...##a....#|#..###.....#|.#.##.....#.|.#........#.|..##....##..|....####....")),
+        Map.entry("Twitch", new Icon(0xFF9146FF, 0xFF9146FF,
+            "..##########|.###########|###aaaaaaa##|###aa#aa#a##|###aa#aa#a##|###aa#aa#a##|###aaaaaaa##|###aaaaaa##.|#########...|...###......|...##.......|............")),
+        Map.entry("Wallpaper", new Icon(0xFF2E8B57, 0xFFFFD60A,
+            "############|#..........#|#.aa.......#|#.aa.......#|#.....#....#|#....###...#|#..#.####..#|#.########.#|############|############|............|............")),
+        Map.entry("Einstellungen", new Icon(0xFF6E6E7A, 0xFFFFFFFF,
+            ".....##.....|..#..##..#..|.##########.|..########..|..###..###..|####....####|####....####|..###..###..|..########..|.##########.|..#..##..#..|.....##.....")),
+        Map.entry("Paint", new Icon(0xFFE94F85, 0xFFFFE066,
+            ".........##.|........###.|.......###..|......###...|.....###....|....###.....|...###......|..aaa.......|.aaaa.......|.aaaa.......|aaaa........|aaa.........")),
+        Map.entry("Kamera", new Icon(0xFF526B83, 0xFF1C2B3A,
+            "............|....####....|.##########.|############|####aaaa####|###aa..aa###|###a....a###|###aa..aa###|####aaaa####|############|.##########.|............")),
+        Map.entry("Text", new Icon(0xFFC9A227, 0xFFFFFFFF,
+            "############|############|....####....|....####....|....####....|....####....|....####....|....####....|....####....|....####....|...######...|............")),
+        Map.entry("Tetris", new Icon(0xFF6A50C8, 0xFF4FE0D0,
+            "............|............|####........|####........|############|############|....########|....########|....aaaa....|....aaaa....|............|............")),
+        Map.entry("Nether", new Icon(0xFF6E1515, 0xFFB45CFF,
+            "############|############|##aaaaaaaa##|##aaaaaaaa##|##aaaaaaaa##|##aaaaaaaa##|##aaaaaaaa##|##aaaaaaaa##|##aaaaaaaa##|##aaaaaaaa##|############|############")),
+        Map.entry("Wegpunkte", new Icon(0xFFE0662F, 0xFFFFE0B0,
+            "....####....|..########..|..###..###..|.###....###.|..###..###..|..########..|...######...|....####....|....####....|.....##.....|..aaaaaaaa..|............")),
+        Map.entry("Werkzeug", new Icon(0xFF4A6FA5, 0xFFD9A066,
+            "..######....|.########...|.###..####..|.##....####.|.....a..###.|....aaa..##.|...aaa......|..aaa.......|.aaa........|aaa.........|aa..........|............")),
+        Map.entry("Block Runner", new Icon(0xFFB5651D, 0xFF6B3A0E,
+            ".....##.....|.....##.....|....####....|..########..|.#..##...#..|....##......|...####.....|..##..##....|.##....#..aa|.#........aa|aaaaaaaaaaaa|aaaaaaaaaaaa")),
+        Map.entry("Snake", new Icon(0xFF1E6B30, 0xFFFF5247,
+            "............|..########..|..########..|..##........|..##........|..########..|..########..|........##..|........##..|..########..|..########aa|..........aa")),
+        Map.entry("TicTacToe", new Icon(0xFF6A3D9A, 0xFFFFD60A,
+            "...#....#...|a.a#....#...|.a.#....#...|a.a#....#...|############|...#.aa.#...|...#a..a#...|...#.aa.#...|############|...#....#a.a|...#....#.a.|...#....#a.a")),
+        Map.entry("Memory", new Icon(0xFFC2457A, 0xFFFF9CC4,
+            "#####..#####|#####..#aaa#|#aaa#..#aaa#|#aaa#..#####|#####..#####|............|............|#####..#####|#####..#aaa#|#aaa#..#aaa#|#aaa#..#####|#####..#####")),
+        Map.entry("2048", new Icon(0xFFB8860B, 0xFF8A6200,
+            "#####..#####|#####..#####|##a##..##a##|#####..#####|#####..#####|............|............|#####..#####|#####..#####|##a##..##a##|#####..#####|#####..#####")),
+        Map.entry("Minensucher", new Icon(0xFF3F4A55, 0xFFFFA033,
+            ".......aa...|......a.....|.....a......|....###.....|..#######...|.#########..|.##..######.|###..#######|############|.##########.|.#########..|...#####....")),
+        Map.entry("Creeper-Klick", new Icon(0xFF3FA34D, 0xFF10240F,
+            "............|.aaa....aaa.|.aaa....aaa.|.aaa....aaa.|....aaaa....|....aaaa....|..aaaaaaaa..|..aaaaaaaa..|..aaaaaaaa..|..aa....aa..|..aa....aa..|............")),
+        Map.entry("Lichter aus", new Icon(0xFF2B2B55, 0xFFFFE066,
+            "....aaaa....|..aaaaaaaa..|.aaaaaaaaaa.|.aaaaaaaaaa.|.aaaaaaaaaa.|..aaaaaaaa..|...aaaaaa...|....####....|....####....|....####....|.....##.....|............")),
+        Map.entry("Zahlenraten", new Icon(0xFF007C89, 0xFFFFFFFF,
+            "...######...|..########..|.###....###.|.###....###.|.......###..|......###...|.....###....|.....###....|............|.....###....|.....###....|............")),
+        Map.entry("Reaktion", new Icon(0xFFC0392B, 0xFFFFFFFF,
+            "......#####.|.....#####..|....#####...|...#####....|..#########.|.########...|.....####...|....####....|....###.....|...##.......|...#........|............")));
 
     static void draw(Ui u, String name, int x, int y, int px) {
-        Icon icon = ALL.getOrDefault(name, i(0x555560, "7E4242424242427E"));
-        int size = px * 8 + 8;
-        u.rect(x + 1, y, size - 2, size, icon.color);
-        u.rect(x, y + 1, size, size - 2, icon.color);
-        u.rect(x + 1, y + 1, size - 2, 2, 0x55FFFFFF);
-        u.rect(x + 1, y + size - 3, size - 2, 2, 0x55000000);
-        for (int row = 0; row < 8; row++) {
-            int line = Integer.parseInt(icon.bits.substring(row * 2, row * 2 + 2), 16);
-            for (int col = 0; col < 8; col++)
-                if ((line & 128 >> col) != 0) u.rect(x + 4 + col * px, y + 4 + row * px, px, px, 0xFFFFFFFF);
+        Icon icon = ALL.getOrDefault(name, UNKNOWN);
+        int size = px * 8 + 8, inner = size - 8;
+        u.round(x, y, size, size, icon.color);
+        u.rect(x + 2, y + 1, size - 4, 1, 0x55FFFFFF);
+        u.rect(x + 2, y + size - 2, size - 4, 1, 0x44000000);
+        String[] rows = icon.art.split("\\|");
+        if (rows.length != 12) return;
+        for (int row = 0; row < 12; row++) {
+            int top = y + 4 + row * inner / 12, height = y + 4 + (row + 1) * inner / 12 - top;
+            // Gleiche Pixel nebeneinander als ein Rechteck zeichnen
+            for (int col = 0, end; col < 12; col = end) {
+                char c = rows[row].charAt(col);
+                for (end = col + 1; end < 12 && rows[row].charAt(end) == c; end++) { }
+                if (c == '.') continue;
+                int left = x + 4 + col * inner / 12;
+                u.rect(left, top, x + 4 + end * inner / 12 - left, height, c == 'a' ? icon.accent : 0xFFFFFFFF);
+            }
         }
     }
 }

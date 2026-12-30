@@ -500,8 +500,6 @@ class PhoneScreen extends Screen {
             case TWITCH_MEDIA -> {
                 g.centeredText(font, "Twitch Medien", x + W / 2, y + 24, 0xFFFFFFFF);
                 g.centeredText(font, "Profil und Streamersuche", x + W / 2, y + 35, 0xFFDDDDDD);
-                drawWrapped(g, List.of("Clips und VODs werden hier angezeigt, sobald die Twitch-API-Ansicht integriert ist."),
-                    y + 67, y + (W > H ? 112 : 184));
             }
             case TWITCH_DISCOVER -> {
                 g.centeredText(font, "Twitch entdecken", x + W / 2, y + 24, 0xFFFFFFFF);

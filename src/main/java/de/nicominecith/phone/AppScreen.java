@@ -6,9 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.Level;
 
@@ -62,30 +60,16 @@ class AppScreen extends Screen implements Ui {
 
     @Override public void removed() { TwitchOverlay.setPhoneVisible(false); }
 
-    /** Block mit heller und dunkler Kante. */
-    private void block(int bx, int by, int w, int h, int color) {
-        rect(bx, by, w, h, color);
-        rect(bx, by, w, 2, 0x55FFFFFF);
-        rect(bx, by, 2, h, 0x55FFFFFF);
-        rect(bx, by + h - 2, w, 2, 0x66000000);
-        rect(bx + w - 2, by, 2, h, 0x66000000);
-    }
-
     private boolean landscape() { return store.get("phone.orientation").equals("landscape"); }
-    private void clickSound() {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.08F, 0.55F));
-    }
 
     @Override public void rect(int rx, int ry, int w, int h, int color) {
-        if (landscape()) g.fill(x + 220 - ry - h, y + rx, x + 220 - ry, y + rx + w, color);
-        else g.fill(x + rx, y + ry, x + rx + w, y + ry + h, color);
+        g.fill(x + rx, y + ry, x + rx + w, y + ry + h, color);
     }
     @Override public void text(String s, int cx, int ty, int color) {
-        if (landscape()) g.centeredText(font, s, x + 220 - ty, y + cx, color);
-        else g.centeredText(font, s, x + cx, y + ty, color);
+        g.centeredText(font, s, x + cx, y + ty, color);
     }
     @Override public void button(String label, int bx, int by, int w, int h, int color, Runnable action) {
-        block(bx, by, w, h, color);
+        round(bx, by, w, h, color);
         text(font.plainSubstrByWidth(label, w - 2), bx + w / 2, by + (h - 8) / 2, 0xFFFFFFFF);
         zones.add(new Zone(bx, by, w, h, action, ""));
     }
@@ -132,8 +116,8 @@ class AppScreen extends Screen implements Ui {
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         TwitchOverlay.setPhoneVisible(true);
         g = graphics;
-        x = landscape() ? width / 2 - 110 : (width - 152) / 2;
-        y = landscape() ? height / 2 - 76 : (height - 220) / 2;
+        x = (width - 152) / 2;
+        y = (height - 220) / 2;
         zones.clear();
         long now = System.currentTimeMillis();
         float p = closingAt > 0 ? 1 - Math.min(1f, (now - closingAt) / 250f) : Math.min(1f, (now - pulledAt) / 550f);
@@ -145,14 +129,13 @@ class AppScreen extends Screen implements Ui {
             Wallpaper.draw(this, store, 0, -12);
             if (!locked && !app.isEmpty()) rect(0, -12, 152, 248, 0xA8101118);
         }
-        // Statusleiste: Uhr, Empfang, Akku
-        text(Skin.time(store), 24, -9, 0xFFFFFFFF);
-        rect(56, -10, 40, 9, 0xFF000000);
-        text("↓", 106, -9, 0xFFB8C6D8);
-        for (int i = 0; i < 4; i++) rect(116 + i * 3, -3 - i * 2, 2, 2 + i * 2, 0xFFFFFFFF);
-        rect(132, -9, 15, 8, 0xFFFFFFFF);
-        rect(147, -7, 2, 4, 0xFFFFFFFF);
-        rect(134, -7, 9, 4, 0xFF34A853);
+        // Statusleiste: Uhr, Kamera-Insel, Empfang, Akku
+        text(Skin.time(store), 22, -9, 0xFFFFFFFF);
+        round(58, -11, 36, 10, 0xFF000000);
+        for (int i = 0; i < 4; i++) rect(115 + i * 3, -3 - i * 2, 2, 2 + i * 2, 0xFFFFFFFF);
+        round(131, -9, 16, 8, 0x88FFFFFF);
+        rect(147, -7, 1, 4, 0x88FFFFFF);
+        rect(133, -7, 11, 4, 0xFF4CD964);
         if (locked) lockScreen();
         else if (game != null) game.draw(this);
         else if (app.isEmpty()) home();
@@ -162,10 +145,13 @@ class AppScreen extends Screen implements Ui {
             text(notice, 76, -6, 0xFF88DD88);
         }
         float zoom = (now - appAt) / 220f;
-        if (zoom < 1) block((int) (76 - 76 * zoom), (int) (110 - 110 * zoom), (int) (152 * zoom), (int) (220 * zoom), 0xFF3B7D3A);
+        if (zoom < 1) round((int) (76 - 76 * zoom), (int) (110 - 110 * zoom), (int) (152 * zoom), (int) (220 * zoom), 0x66101018);
         if (!infoApp.isEmpty()) { zones.clear(); appInfo(); }
         if (notificationOpen) drawNotifications();
-        else button("━━━", 46, 222, 60, 12, 0xFF101018, () -> { app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); });
+        else {
+            round(52, 227, 48, 3, 0xCCFFFFFF);
+            zones.add(new Zone(40, 220, 72, 16, () -> { Sounds.back(store); app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); }, ""));
+        }
     }
 
     private void refreshLiveStreams() {
@@ -203,7 +189,7 @@ class AppScreen extends Screen implements Ui {
         text("Benachrichtigungen", 70, -3, 0xFFFFFFFF);
         button("×", 130, -9, 16, 16, 0xFF393B46, () -> notificationOpen = false);
 
-        text("NACHRICHTEN", 12, 23, 0xFF55C8D0);
+        text("NACHRICHTEN", 76, 23, 0xFF55C8D0);
         List<PhoneNotifications.Entry> messages = PhoneNotifications.recent();
         if (messages.isEmpty()) text("Noch keine neuen Nachrichten", 76, 43, 0xFFB7B7C0);
         else {
@@ -211,14 +197,14 @@ class AppScreen extends Screen implements Ui {
             for (int i = 0; i < count; i++) {
                 PhoneNotifications.Entry item = messages.get(messages.size() - count + i);
                 int rowY = 34 + i * 22;
-                rect(8, rowY, 136, 20, 0xFF242630);
-                text(font.plainSubstrByWidth(item.title(), 124), 14, rowY + 2, 0xFFFFFFFF);
-                text(font.plainSubstrByWidth(item.body(), 124), 14, rowY + 11, 0xFFB9BAC5);
+                round(8, rowY, 136, 20, 0xFF242630);
+                text(font.plainSubstrByWidth(item.title(), 124), 76, rowY + 2, 0xFFFFFFFF);
+                text(font.plainSubstrByWidth(item.body(), 124), 76, rowY + 11, 0xFFB9BAC5);
             }
         }
 
         int liveTop = messages.isEmpty() ? 63 : 128;
-        text("TWITCH LIVE", 12, liveTop, 0xFFBF89FF);
+        text("TWITCH LIVE", 76, liveTop, 0xFFBF89FF);
         if (liveStreams.isEmpty()) text(font.plainSubstrByWidth(liveStatus, 136), 76, liveTop + 18, 0xFFB7B7C0);
         else {
             for (int i = 0; i < Math.min(3, liveStreams.size()); i++) {
@@ -242,14 +228,14 @@ class AppScreen extends Screen implements Ui {
         rect(66, 115, 20, 17, 0xFFE9EFF7);
         text("Dein Handy", 76, 147, 0xFFE9EFF7);
         text("Tippe zum Entsperren", 76, 164, 0xFFCCCCCC);
-        button("Entsperren", 26, 182, 100, 22, 0xFF3B7D3A, () -> { locked = false; appAt = System.currentTimeMillis(); });
+        button("Entsperren", 26, 182, 100, 22, 0xFF2D6CDF, () -> { Sounds.unlock(store); locked = false; appAt = System.currentTimeMillis(); });
     }
 
     private void appIcon(String name, int bx, int by, boolean label) {
         Icons.draw(this, name, bx, by, 3);
         if (name.equals("Nachrichten") && !PhoneNotifications.recent().isEmpty()) {
-            rect(bx + 23, by - 1, 9, 9, 0xFFE44848);
-            text(String.valueOf(Math.min(9, PhoneNotifications.recent().size())), bx + 27, by, 0xFFFFFFFF);
+            round(bx + 23, by - 2, 11, 11, 0xFFE44848);
+            text(String.valueOf(Math.min(9, PhoneNotifications.recent().size())), bx + 29, by, 0xFFFFFFFF);
         }
         boolean showLabel = label && !store.get("home.labels").equals("false");
         if (showLabel) text(font.plainSubstrByWidth(name, 49), bx + 16, by + 35, 0xFFFFFFFF);
@@ -272,14 +258,14 @@ class AppScreen extends Screen implements Ui {
             for (int i = 0; i < pages; i++) rect(76 - pages * 4 + i * 8, 167, 4, 4, i == scroll ? 0xFFFFFFFF : 0x66FFFFFF);
         }
         if (!store.get("home.dock").equals("false")) {
-            rect(3, 180, 146, 40, 0x88000000);
+            round(3, 180, 146, 40, 0x66FFFFFF);
             for (int i = 0; i < DOCK.length; i++) appIcon(DOCK[i], 7 + i * 36, 184, false);
         }
     }
 
     private void toggle(String label, String key, boolean byDefault, int y0) {
         boolean on = store.get(key).isEmpty() ? byDefault : store.get(key).equals("true");
-        rect(4, y0, 144, 22, 0xFF22222C);
+        round(4, y0, 144, 22, 0xFF22222C);
         text(label, 56, y0 + 7, 0xFFFFFFFF);
         button(on ? "An" : "Aus", 112, y0 + 3, 32, 16, on ? 0xFF34A853 : 0xFF55555C, () -> store.set(key, String.valueOf(!on)));
     }
@@ -309,7 +295,8 @@ class AppScreen extends Screen implements Ui {
                 toggle("Löschen bestätigen", "apps.confirmDelete", true, 107);
                 button("Ausrichtung: " + (landscape() ? "Querformat" : "Hochformat"), 4, 134, 144, 20, 0xFF2D6CDF,
                     () -> store.set("phone.orientation", landscape() ? "portrait" : "landscape"));
-                text("Drehen: R (frei belegbar)", 76, 164, 0xFFBBBBBB);
+                text("Quer: Twitch & Paint (R)", 76, 162, 0xFFBBBBBB);
+                toggle("Handy-Töne", "sounds", true, 178);
             }
             default -> {
                 button("Twitch: " + TwitchOverlay.modeLabel(), 4, 38, 144, 20, 0xFF59328A, TwitchOverlay::cycleMode);
@@ -331,7 +318,7 @@ class AppScreen extends Screen implements Ui {
     private void app() {
         rect(0, 0, 152, 15, 0xFF22222C);
         text(app.equals("Store") ? "Playcraft Store" : app, 76, 4, 0xFFFFFFFF);
-        button("<", 2, 1, 14, 13, 0xFF3A3A40, () -> { app = ""; scroll = 0; confirmReset = false; });
+        button("<", 2, 1, 14, 13, 0xFF3A3A40, () -> { Sounds.back(store); app = ""; scroll = 0; confirmReset = false; });
         var p = minecraft.player;
         switch (app) {
             case "Einstellungen" -> settings();
@@ -341,7 +328,7 @@ class AppScreen extends Screen implements Ui {
                 for (int i = scroll; i < Math.min(items.size(), scroll + 7); i++) {
                     String name = items.get(i);
                     int by = 20 + (i - scroll) * 25;
-                    rect(2, by - 2, 148, 24, 0xFF22222C);
+                    round(2, by - 2, 148, 24, 0xFF22222C);
                     Icons.draw(this, name, 4, by - 2, 2);
                     text(font.plainSubstrByWidth(name, 66), 63, by + 6, 0xFFFFFFFF);
                     Long start = DOWNLOADS.get(name);
@@ -462,7 +449,7 @@ class AppScreen extends Screen implements Ui {
     }
 
     private void appInfo() {
-        rect(4, 20, 144, 196, 0xF022222C);
+        round(4, 20, 144, 196, 0xF022222C);
         text("App-Info", 76, 28, 0xFFFFFFFF);
         Icons.draw(this, infoApp, 60, 42, 3);
         text(font.plainSubstrByWidth(infoApp, 136), 76, 78, 0xFFFFFFFF);
@@ -505,9 +492,7 @@ class AppScreen extends Screen implements Ui {
     }
 
     private double[] phonePoint(double px, double py) {
-        double mx = px - x, my = py - y;
-        if (landscape()) { double oldX = mx; mx = my; my = 220 - oldX; }
-        return new double[]{mx, my};
+        return new double[]{px - x, py - y};
     }
 
     private void calc(String k) {
@@ -522,21 +507,21 @@ class AppScreen extends Screen implements Ui {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double[] point = phonePoint(event.x(), event.y());
         double mx = point[0], my = point[1];
-        if (mx >= 0 && mx <= 124 && my >= -18 && my <= 14) {
+        if (mx >= 0 && mx <= 124 && my >= -18 && my < 0) {
             trackingSwipe = true;
             swipeStartY = event.y();
             return true;
         }
         for (Zone z : List.copyOf(zones))
             if (mx >= z.x && mx < z.x + z.w && my >= z.y && my < z.y + z.h) {
-                if (!infoApp.isEmpty()) { z.action.run(); return true; }
+                if (!infoApp.isEmpty()) { Sounds.tap(store); z.action.run(); return true; }
                 if (!z.appName.isEmpty()) {
                     pressedApp = z.appName;
                     pressedAt = System.currentTimeMillis();
                     longPressOpened = false;
                     return true;
                 }
-                clickSound();
+                Sounds.tap(store);
                 z.action.run();
                 return true;
             }
@@ -563,7 +548,7 @@ class AppScreen extends Screen implements Ui {
         if (!pressedApp.isEmpty()) {
             if (!longPressOpened) {
                 if (System.currentTimeMillis() - pressedAt >= 500) { infoApp = pressedApp; confirmDelete = false; }
-                else { clickSound(); openApp(pressedApp); }
+                else { Sounds.open(store); openApp(pressedApp); }
             }
             pressedApp = "";
             longPressOpened = false;
@@ -576,7 +561,7 @@ class AppScreen extends Screen implements Ui {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         double[] point = phonePoint(mouseX, mouseY);
-        if (point[0] >= 0 && point[0] <= 152 && point[1] >= -18 && point[1] <= 220) {
+        if ((notificationOpen || app.isEmpty()) && point[0] >= 0 && point[0] <= 152 && point[1] >= -18 && point[1] <= 220) {
             if (verticalAmount < 0) { notificationOpen = true; refreshLiveStreams(); return true; }
             if (verticalAmount > 0 && notificationOpen) { notificationOpen = false; return true; }
         }

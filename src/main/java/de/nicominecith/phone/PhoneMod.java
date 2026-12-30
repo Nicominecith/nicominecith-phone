@@ -20,8 +20,10 @@ public class PhoneMod implements ClientModInitializer {
         TwitchOverlay.register(data);
         AutoUpdater.check(data);
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, chatType, time) -> {
-            if (sender != null && message != null)
-                PhoneNotifications.add(sender.getName(), message.getString());
+            if (sender == null || message == null) return;
+            PhoneNotifications.add(sender.name(), message.getString());
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (player != null && !sender.name().equals(player.getGameProfile().name())) Sounds.notify(data);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
