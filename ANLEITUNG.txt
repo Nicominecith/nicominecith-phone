@@ -1,0 +1,13 @@
+Nicominecith Phone
+
+1. ZIP entpacken.
+2. Git und GitHub CLI installieren (Windows: winget install Git.Git GitHub.cli), danach neues Fenster.
+3. Windows: START.bat doppelklicken. Mac/Linux: bash start.sh
+4. Im Browser bei GitHub anmelden. Es entsteht das private Repo "nicominecith-phone".
+5. Unter "Actions" pro Minecraft-Version die JAR herunterladen (nicht die -sources).
+   Zusammen mit Fabric API in den mods-Ordner legen. Mod Menu zeigt die Beschreibung.
+
+Tasten: P Handy, O Twitch, J Store, H Rechner, N Nachrichten
+Wallpaper: PNG/JPG nach config/nicophone/wallpapers
+Twitch schreiben: in config/nicophone/phone.properties twitch.user und twitch.token eintragen.
+Token niemandem zeigen.

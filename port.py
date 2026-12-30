@@ -1,0 +1,56 @@
+"""Passt den 26.4-Code an eine Minecraft-Version an. Aufruf in GitHub: python port.py 1.21.11"""
+import json, pathlib, re, sys, urllib.request
+
+mc = sys.argv[1]
+v = tuple(int(x) for x in mc.split('.'))
+old = v < (26,)
+
+def fabric_api():
+    if len(sys.argv) > 2: return sys.argv[2]
+    url = 'https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml'
+    xml = urllib.request.urlopen(url, timeout=60).read().decode()
+    found = [x for x in re.findall(r'<version>([^<]+)</version>', xml) if x.endswith('+' + mc)]
+    if not found: sys.exit('Keine Fabric API fuer ' + mc)
+    return found[-1]
+
+for f in pathlib.Path('src/main/java').rglob('*.java'):
+    s = f.read_text(encoding='utf-8')
+    if v < (26, 4):
+        g = 'GuiGraphics' if old else 'GuiGraphicsExtractor'
+        name = 'render' if old else 'extractRenderState'
+        s = re.sub(r'public void extractRenderState\(GuiGraphicsExtractor (\w+)\)',
+                   rf'public void {name}({g} \1, int mouseX, int mouseY, float delta)', s)
+        s = re.sub(r'super\.extractRenderState\((\w+)\)', rf'super.{name}(\1, mouseX, mouseY, delta)', s)
+        s = re.sub(r'InputConstants\.([A-Z])\b', r'InputConstants.KEY_\1', s)
+    if v < (26, 2):
+        s = s.replace('.gui.setScreen(', '.setScreen(')
+    if old:
+        s = s.replace('GuiGraphicsExtractor', 'GuiGraphics').replace('.centeredText(', '.drawCenteredString(')
+        s = re.sub(r'\bg\.text\(', 'g.drawString(', s)
+        s = s.replace('keymapping.v1.KeyMappingHelper', 'keybinding.v1.KeyBindingHelper')
+        s = s.replace('KeyMappingHelper.registerKeyMapping', 'KeyBindingHelper.registerKeyBinding')
+    if v < (1, 21, 11):
+        s = s.replace('net.minecraft.resources.Identifier', 'net.minecraft.resources.ResourceLocation')
+        s = s.replace('Identifier.fromNamespaceAndPath', 'ResourceLocation.fromNamespaceAndPath')
+        s = s.replace('net.minecraft.util.Util', 'net.minecraft.Util')
+    f.write_text(s, encoding='utf-8')
+
+plugin = 'net.fabricmc.fabric-loom-remap' if old else 'net.fabricmc.fabric-loom'
+dep = 'modImplementation' if old else 'implementation'
+mappings = 'mappings loom.officialMojangMappings()' if old else ''
+java = 21 if old else 25
+pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
+version = '1.4.0+{mc}'
+dependencies {{
+    minecraft 'com.mojang:minecraft:{mc}'
+    {mappings}
+    {dep} 'net.fabricmc:fabric-loader:0.20.1'
+    {dep} 'net.fabricmc.fabric-api:fabric-api:{fabric_api()}'
+}}
+tasks.withType(JavaCompile).configureEach {{ options.release = {java}; options.encoding = 'UTF-8' }}
+processResources {{ inputs.property 'version', version; filesMatching('fabric.mod.json') {{ expand 'version': version }} }}
+""", encoding='utf-8')
+m = pathlib.Path('src/main/resources/fabric.mod.json')
+d = json.loads(m.read_text(encoding='utf-8'))
+d['depends'].update(minecraft=mc if old else '~' + '.'.join(mc.split('.')[:2]), java=f'>={java}')
+m.write_text(json.dumps(d, indent=2, ensure_ascii=False), encoding='utf-8')
