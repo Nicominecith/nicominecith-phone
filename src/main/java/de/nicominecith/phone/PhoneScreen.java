@@ -544,8 +544,8 @@ class PhoneScreen extends Screen {
                 g.centeredText(font, "Kamera", x + W / 2, y + 24, 0xFFFFFFFF);
                 int top = y + (W > H ? 38 : 42), bottom = y + (W > H ? 116 : 176);
                 g.fill(x + 14, top, x + W - 14, bottom, 0xFF1E2A2B);
-                for (int i = 1; i < 3; i++) g.fill(x + 14 + (W - 28) * i / 3, top, x + 15 + (W - 28) * i / 3, bottom, 0x447FFFFFFF);
-                for (int i = 1; i < 3; i++) g.fill(x + 14, top + (bottom - top) * i / 3, x + W - 14, top + 1 + (bottom - top) * i / 3, 0x447FFFFFFF);
+                for (int i = 1; i < 3; i++) g.fill(x + 14 + (W - 28) * i / 3, top, x + 15 + (W - 28) * i / 3, bottom, 0x447FFFFF);
+                for (int i = 1; i < 3; i++) g.fill(x + 14, top + (bottom - top) * i / 3, x + W - 14, top + 1 + (bottom - top) * i / 3, 0x447FFFFF);
                 g.centeredText(font, minecraft.player == null ? "Keine Welt geöffnet" : "Live-Sucher", x + W / 2, bottom - 14, 0xFFFFFFFF);
                 if (!result.isBlank()) g.centeredText(font, result, x + W / 2, bottom + 8, 0xFFBBE8C4);
             }
