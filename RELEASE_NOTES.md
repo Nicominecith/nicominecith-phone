@@ -1,10 +1,8 @@
-# Nicominecith Phone 1.13.0
+# Nicominecith Phone 1.14.0
 
-- Neue App-Icons und Wallpaper kommen jetzt auch per Auto-Update an.
-- Handyrahmen sitzt in allen Apps richtig; Wallpaper füllt auch das Querformat.
-- Einheitliche Handy-Buttons, Statusleiste mit Akku in allen Apps.
-- Store: keine abgeschnittenen Namen oder Buttons mehr, Fortschrittsbalken.
-- Kamera fotografiert ohne Handy im Bild.
-- Emote-Seiten blättern richtig, Texte brechen an Wortgrenzen um.
-- Updater erkennt auch neue Builds derselben Version.
-- Neue Mod-Menu-Beschreibung.
+- Laufen bei offenem Handy (nicht beim Tippen).
+- R dreht auch den Startbildschirm; Handy am Rand oder an der Kamera-Insel verschieben.
+- 7TV- und BTTV-Emotes als Bilder im Chat.
+- Chat meldet Fehler und liest bei abgelaufenem Login weiter mit.
+- Kamera: Foto wählen, frei zielen, mit K auslösen.
+- Neue Töne; "Extern" öffnet einen Stream im Systembrowser.

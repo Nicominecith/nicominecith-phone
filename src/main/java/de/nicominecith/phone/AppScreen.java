@@ -40,7 +40,8 @@ class AppScreen extends Screen implements Ui {
     private long pressedAt;
     private boolean longPressOpened;
     private boolean notificationOpen, trackingSwipe, liveLoading;
-    private double swipeStartY;
+    private double swipeStartY, dragX, dragY;
+    private boolean dragging;
     private long liveLoadedAt;
     private List<TwitchApi.Channel> liveStreams = List.of();
     private String liveStatus = "Mit Twitch anmelden, um aktuelle Livestreams zu sehen.";
@@ -119,6 +120,7 @@ class AppScreen extends Screen implements Ui {
             if (System.currentTimeMillis() - d.getValue() >= 5000) {
                 store.set("installed", store.get("installed") + "," + d.getKey());
                 notice = d.getKey() + " installiert";
+                Sounds.installed(store);
                 noticeUntil = System.currentTimeMillis() + 3000;
                 it.remove();
             }
@@ -128,26 +130,28 @@ class AppScreen extends Screen implements Ui {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
         g = graphics;
-        x = (width - 152) / 2;
-        y = (height - 220) / 2;
+        boolean wide = wideHome();
+        int w = wide ? 248 : 152, h = wide ? 150 : 220;
+        x = Controls.place(width, w, Controls.offset(store, "phone.dx"));
+        y = Controls.place(height, h, Controls.offset(store, "phone.dy")) ;
         zones.clear();
         long now = System.currentTimeMillis();
         float p = closingAt > 0 ? 1 - Math.min(1f, (now - closingAt) / 250f) : Math.min(1f, (now - pulledAt) / 550f);
         float ease = 1 - (1 - p) * (1 - p) * (1 - p);
         y += (int) ((1 - ease) * height);
         x += (int) ((1 - ease) * 90);
-        Skin.frame(this, store, -8, -18, 168, 260);
+        Skin.frame(this, store, -8, -18, w + 16, h + (wide ? 36 : 40));
         if (game == null) {
-            Wallpaper.draw(this, store, 0, -12, 152, 248);
+            Wallpaper.draw(this, store, 0, -12, w, wide ? 174 : 248);
             if (!locked && !app.isEmpty()) rect(0, -12, 152, 248, 0xA8101118);
         }
         // Statusleiste: Uhr, Kamera-Insel, Empfang, Akku
         text(Skin.time(store), 22, -9, 0xFFFFFFFF);
-        round(58, -11, 36, 10, 0xFF000000);
-        for (int i = 0; i < 4; i++) rect(115 + i * 3, -3 - i * 2, 2, 2 + i * 2, 0xFFFFFFFF);
-        round(131, -9, 16, 8, 0x88FFFFFF);
-        rect(147, -7, 1, 4, 0x88FFFFFF);
-        rect(133, -7, 11, 4, 0xFF4CD964);
+        round(w / 2 - 18, -11, 36, 10, 0xFF000000);
+        for (int k = 0; k < 4; k++) rect(w - 37 + k * 3, -3 - k * 2, 2, 2 + k * 2, 0xFFFFFFFF);
+        round(w - 21, -9, 16, 8, 0x88FFFFFF);
+        rect(w - 5, -7, 1, 4, 0x88FFFFFF);
+        rect(w - 19, -7, 11, 4, 0xFF4CD964);
         if (locked) lockScreen();
         else if (game != null) game.draw(this);
         else if (app.isEmpty()) home();
@@ -161,8 +165,8 @@ class AppScreen extends Screen implements Ui {
         if (!infoApp.isEmpty()) { zones.clear(); appInfo(); }
         if (notificationOpen) drawNotifications();
         else {
-            round(52, 227, 48, 3, 0xCCFFFFFF);
-            zones.add(new Zone(40, 220, 72, 16, () -> { Sounds.back(store); app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); }, ""));
+            round(w / 2 - 24, wide ? 156 : 227, 48, 3, 0xCCFFFFFF);
+            zones.add(new Zone(w / 2 - 36, wide ? 150 : 220, 72, 16, () -> { Sounds.back(store); app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); }, ""));
         }
     }
 
@@ -271,22 +275,30 @@ class AppScreen extends Screen implements Ui {
         };
     }
 
+    private boolean wideHome() {
+        return landscape() && !locked && app.isEmpty() && game == null && !notificationOpen && infoApp.isEmpty();
+    }
+
     private void home() {
         List<String> all = new ArrayList<>(List.of(BASE));
         all.removeAll(List.of(DOCK));
         for (String s : EXTRA) if (installed(s)) all.add(s);
         for (String s : Games.NAMES) if (installed(s)) all.add(s);
         if (store.get("home.sort").equals("true")) all.sort(String.CASE_INSENSITIVE_ORDER);
-        int pages = (all.size() + 8) / 9;
+        boolean wide = wideHome();
+        if (wide) all.addAll(0, List.of(DOCK));
+        int per = wide ? 10 : 9, cols = wide ? 5 : 3;
+        int pages = (all.size() + per - 1) / per;
         if (scroll >= pages) scroll = 0;
-        for (int i = scroll * 9; i < Math.min(all.size(), scroll * 9 + 9); i++)
-            appIcon(all.get(i), 9 + i % 3 * 51, 8 + i % 9 / 3 * 50, true);
+        for (int i = scroll * per; i < Math.min(all.size(), scroll * per + per); i++)
+            appIcon(all.get(i), wide ? 10 + i % cols * 49 : 9 + i % cols * 51, (wide ? 6 : 8) + i % per / cols * 50, true);
+        int mid = wide ? 124 : 76, row = wide ? 112 : 162;
         if (pages > 1) {
-            button("<", 20, 162, 18, 14, 0x66000000, () -> scroll = (scroll + pages - 1) % pages);
-            button(">", 114, 162, 18, 14, 0x66000000, () -> scroll = (scroll + 1) % pages);
-            for (int i = 0; i < pages; i++) rect(76 - pages * 4 + i * 8, 167, 4, 4, i == scroll ? 0xFFFFFFFF : 0x66FFFFFF);
+            button("<", mid - 56, row, 18, 14, 0x66000000, () -> scroll = (scroll + pages - 1) % pages);
+            button(">", mid + 38, row, 18, 14, 0x66000000, () -> scroll = (scroll + 1) % pages);
+            for (int i = 0; i < pages; i++) rect(mid - pages * 4 + i * 8, row + 5, 4, 4, i == scroll ? 0xFFFFFFFF : 0x66FFFFFF);
         }
-        if (!store.get("home.dock").equals("false")) {
+        if (!wide && !store.get("home.dock").equals("false")) {
             round(3, 180, 146, 40, 0x66FFFFFF);
             for (int i = 0; i < DOCK.length; i++) appIcon(DOCK[i], 7 + i * 36, 184, false);
         }
@@ -623,7 +635,16 @@ class AppScreen extends Screen implements Ui {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double[] point = phonePoint(event.x(), event.y());
         double mx = point[0], my = point[1];
-        if (mx >= 0 && mx <= 124 && my >= -18 && my < 0) {
+        int w = wideHome() ? 248 : 152, h = wideHome() ? 162 : 242;
+        boolean island = mx >= w / 2 - 22 && mx < w / 2 + 22 && my >= -18 && my < 0;
+        boolean edge = my >= -20 && my < h && (mx >= -14 && mx < 0 || mx >= w && mx < w + 14);
+        if (island || edge) {
+            dragging = true;
+            dragX = mx;
+            dragY = my;
+            return true;
+        }
+        if (mx >= 0 && mx <= w - 28 && my >= -18 && my < 0) {
             trackingSwipe = true;
             swipeStartY = event.y();
             return true;
@@ -646,7 +667,23 @@ class AppScreen extends Screen implements Ui {
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!dragging) return super.mouseDragged(event, dx, dy);
+        int w = wideHome() ? 248 : 152, h = wideHome() ? 150 : 220;
+        store.set("phone.dx", String.valueOf((int) (event.x() - dragX) - (width - w) / 2));
+        store.set("phone.dy", String.valueOf((int) (event.y() - dragY) - (height - h) / 2));
+        return true;
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        Controls.move(event, false);
+        return super.keyReleased(event);
+    }
+
+    @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragging) { dragging = false; return true; }
         if (trackingSwipe) {
             trackingSwipe = false;
             double delta = event.y() - swipeStartY;
@@ -690,6 +727,11 @@ class AppScreen extends Screen implements Ui {
             int d = event.isUp() ? 0 : event.isRight() ? 1 : event.isDown() ? 2 : event.isLeft() ? 3 : -1;
             if (d >= 0) { game.move(d); return true; }
         }
+        if (Controls.rotate.matches(event)) {
+            store.set("phone.orientation", landscape() ? "portrait" : "landscape");
+            return true;
+        }
+        if (Controls.move(event, true)) return true;
         return super.keyPressed(event);
     }
 

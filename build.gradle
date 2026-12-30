@@ -1,6 +1,6 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
 repositories { maven { url = 'https://maven.dimaskama.net/releases' }; mavenCentral() }
-version = '1.13.0+26.4'
+version = '1.14.0+26.4'
 dependencies {
     implementation 'javazoom:jlayer:1.0.1'
     include 'javazoom:jlayer:1.0.1'

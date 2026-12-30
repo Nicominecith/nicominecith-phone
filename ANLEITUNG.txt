@@ -1,7 +1,7 @@
-Nicominecith Phone 1.13.0
+Nicominecith Phone 1.14.0
 
 Projekt auf GitHub aktualisieren (Bazzite/Linux):
-  cd ~/Downloads/Nicominecith-Phone-1.13.0
+  cd ~/Downloads/Nicominecith-Phone-1.14.0
   bash update.sh
 
 Voraussetzungen: Git und GitHub CLI (`gh`) sind installiert und dein GitHub-Konto darf in Nicominecith/nicominecith-phone pushen. Beim ersten Aufruf öffnet `gh` den Browser für die Anmeldung. Das Skript pusht den Quellcode; GitHub Actions baut danach Releases für die unterstützten Minecraft-Versionen.

@@ -16,6 +16,8 @@ public class PhoneMod implements ClientModInitializer {
         // Keep one shortcut so Minecraft's built-in key bindings cannot overlap.
         var open = key("open", InputConstants.KEY_K, category);
         var rotate = key("rotate", InputConstants.KEY_R, category);
+        Controls.open = open;
+        Controls.rotate = rotate;
         var data = new Store(FabricLoader.getInstance().getConfigDir());
         AutoUpdater.check(data);
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, chatType, time) -> {
@@ -27,7 +29,7 @@ public class PhoneMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             Alarm.tick(data);
             PhoneScreen.tickPhoto(mc);
-            while (open.consumeClick()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
+            while (open.consumeClick()) if (!PhoneScreen.snap()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {
                 if (!PhoneScreen.rotateCurrent())
                     data.set("phone.orientation", data.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");

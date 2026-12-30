@@ -14,6 +14,8 @@ final class TwitchChat implements WebSocket.Listener {
     private volatile WebSocket socket;
     private volatile boolean closed;
     private String channel = "", user = "";
+    private volatile boolean joined;
+    private volatile int attempt;
 
     synchronized List<String> lines() { return List.copyOf(lines); }
     synchronized int colorForLine(String line) {
@@ -35,17 +37,30 @@ final class TwitchChat implements WebSocket.Listener {
         user = auth ? login.trim().toLowerCase(Locale.ROOT) : "";
         String nick = auth ? user : "justinfan" + (10000 + new Random().nextInt(80000));
         add("Verbinde mit #" + channel + " ...");
+        open(auth, nick, token);
+        int mine = attempt;
+        java.util.concurrent.CompletableFuture.delayedExecutor(10, java.util.concurrent.TimeUnit.SECONDS).execute(() -> {
+            if (!closed && !joined && mine == attempt)
+                add("Keine Antwort. Stimmt der Kanalname " + channel + "?");
+        });
+        return true;
+    }
+
+    private void open(boolean auth, String nick, String token) {
+        attempt++;
         HttpClient.newHttpClient().newWebSocketBuilder()
             .buildAsync(URI.create("wss://irc-ws.chat.twitch.tv:443"), this)
             .whenComplete((ws, error) -> {
-                if (error != null) { add("Verbindung fehlgeschlagen"); return; }
+                if (error != null) { add("Verbindung fehlgeschlagen: " + error.getMessage()); return; }
                 if (closed) { ws.abort(); return; }
                 String pass = auth ? "PASS oauth:" + token.trim().replace("oauth:", "") + "\r\n" : "";
                 ws.sendText("CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership\r\n" + pass
                     + "NICK " + nick + "\r\nJOIN #" + channel + "\r\n", true)
-                  .thenAccept(s -> socket = s);
+                  .whenComplete((s, failed) -> {
+                      if (failed != null) add("Senden an Twitch fehlgeschlagen");
+                      else socket = s;
+                  });
             });
-        return true;
     }
 
     void send(String message) {
@@ -95,6 +110,14 @@ final class TwitchChat implements WebSocket.Listener {
                 }
             }
         }
+        if (message.contains("Login authentication failed") && !user.isEmpty()) {
+            user = "";
+            add("Login abgelaufen: neu anmelden. Lese nur mit.");
+            if (socket != null) socket.abort();
+            socket = null;
+            open(false, "justinfan" + (10000 + new Random().nextInt(80000)), "");
+            return;
+        }
         int msg = message.indexOf(" PRIVMSG #"), bang = message.indexOf('!');
         if (msg > 0 && bang > 1) {
             int text = message.indexOf(" :", msg);
@@ -104,7 +127,10 @@ final class TwitchChat implements WebSocket.Listener {
                 synchronized (this) { userColors.put(login, color); userColors.put(name.toLowerCase(Locale.ROOT), color); }
                 add(name + ": " + message.substring(text + 2));
             }
-        } else if (message.contains(" 366 ")) add("Verbunden!");
+        } else if (message.contains(" 366 ") || message.contains(" ROOMSTATE #")) {
+            if (!joined) add("Verbunden!");
+            joined = true;
+        }
         else if (message.contains(" NOTICE ")) add(message.substring(message.lastIndexOf(" :") + 2));
     }
 

@@ -110,17 +110,7 @@ final class TwitchEmotes {
             JsonObject host = data != null && data.has("host") ? data.getAsJsonObject("host") : null;
             if (name.isBlank() || host == null || !host.has("url")) continue;
             String base = string(host, "url");
-            String file = "";
-            JsonArray files = host.getAsJsonArray("files");
-            if (files != null) for (JsonElement f : files) {
-                JsonObject candidate = f.getAsJsonObject();
-                String format = string(candidate, "format");
-                if (format.equalsIgnoreCase("WEBP") || format.equalsIgnoreCase("PNG")) {
-                    file = string(candidate, "name");
-                    if (format.equalsIgnoreCase("WEBP")) break;
-                }
-            }
-            if (!file.isBlank()) out.putIfAbsent(name, new Emote(name, provider, "https:" + base + "/" + file));
+            out.putIfAbsent(name, new Emote(name, provider, "https:" + base));
         }
     }
 

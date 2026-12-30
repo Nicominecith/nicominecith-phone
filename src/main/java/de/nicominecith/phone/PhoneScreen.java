@@ -25,7 +25,12 @@ class PhoneScreen extends Screen {
         boolean hit(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + 18; }
     }
     private final List<Tap> taps = new ArrayList<>();
+    private static boolean photoMode;
     private static int photoDelay;
+    private boolean dragging;
+    private double dragX, dragY;
+    private Map<String, TwitchEmotes.Emote> emoteMap = Map.of();
+    private List<TwitchEmotes.Emote> emoteSource;
 
     private int W = 160, H = 260;
 
@@ -63,8 +68,8 @@ class PhoneScreen extends Screen {
         boolean wide = store.get("phone.orientation").equals("landscape");
         W = wide ? 260 : 160;
         H = wide ? 160 : 260;
-        x = (width - W) / 2;
-        y = Math.max(0, (height - H) / 2);
+        x = Controls.place(width, W, Controls.offset(store, "phone.dx"));
+        y = Controls.place(height, H, Controls.offset(store, "phone.dy"));
         String draft = input == null ? null : input.getValue();
         input = null;
         switch (page) {
@@ -87,7 +92,7 @@ class PhoneScreen extends Screen {
                     landscape ? 136 : 212, landscape ? 112 : 132, this::connect);
                 else {
                     button("Senden", 14, landscape ? 136 : 212, landscape ? 48 : 40,
-                        () -> { chat.send(input.getValue()); input.setValue(""); store.set("twitch.draft", ""); });
+                        () -> { chat.send(input.getValue()); Sounds.send(store); input.setValue(""); store.set("twitch.draft", ""); });
                     button("Emotes", landscape ? 68 : 58, landscape ? 136 : 212, landscape ? 52 : 44, this::openEmotes);
                     button(landscape ? "Medien" : "Mehr", landscape ? 176 : 106, landscape ? 136 : 212,
                         landscape ? 54 : 40, () -> open(Page.TWITCH_MEDIA));
@@ -284,7 +289,6 @@ class PhoneScreen extends Screen {
         input.setHint(Component.literal(hint));
         input.setValue(value);
         addRenderableWidget(input);
-        setInitialFocus(input);
     }
 
     private void open(Page next) {
@@ -462,13 +466,22 @@ class PhoneScreen extends Screen {
     }
 
     private void capturePhoto() {
-        photoDelay = 3;
+        photoMode = true;
         minecraft.gui.setScreen(null);
+    }
+
+    /** Im Fotomodus löst die Handy-Taste aus. */
+    static boolean snap() {
+        if (!photoMode) return false;
+        photoMode = false;
+        photoDelay = 2;
+        return true;
     }
 
     static void tickPhoto(Minecraft minecraft) {
         if (photoDelay == 0 || --photoDelay > 0) return;
         Screenshot.grab(minecraft, false);
+        Sounds.shutter(new Store(FabricLoader.getInstance().getConfigDir()));
         minecraft.gui.setScreen(new PhoneScreen(Page.CAMERA));
     }
 
@@ -503,6 +516,11 @@ class PhoneScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        boolean typing = input != null && input.isFocused() || target != null && target.isFocused();
+        if (!typing) {
+            if (Controls.rotate.matches(event)) { rotate(); return true; }
+            if (Controls.move(event, true)) return true;
+        }
         if (input != null && input.isFocused() && event.isConfirmation()) {
             if (page == Page.MESSAGES) message();
             else if (page == Page.CALC) calculate();
@@ -518,7 +536,26 @@ class PhoneScreen extends Screen {
     }
 
     @Override
+    public boolean keyReleased(KeyEvent event) {
+        Controls.move(event, false);
+        return super.keyReleased(event);
+    }
+
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        boolean onField = input != null && input.isMouseOver(event.x(), event.y())
+            || target != null && target.isMouseOver(event.x(), event.y());
+        if (!onField) setFocused(null);
+        // Am Rand oder an der schwarzen Kamera-Insel ziehen
+        boolean island = Math.abs(event.x() - (x + W / 2)) < 22 && event.y() >= y && event.y() < y + 16;
+        boolean edge = event.y() >= y - 4 && event.y() < y + H + 4
+            && (event.x() >= x - 10 && event.x() < x + 4 || event.x() >= x + W - 4 && event.x() < x + W + 10);
+        if (island || edge) {
+            dragging = true;
+            dragX = event.x() - x;
+            dragY = event.y() - y;
+            return true;
+        }
         for (Tap t : List.copyOf(taps))
             if (t.hit(event.x(), event.y())) {
                 Sounds.tap(store);
@@ -551,6 +588,12 @@ class PhoneScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragging) {
+            store.set("phone.dx", String.valueOf((int) (event.x() - dragX) - (width - W) / 2));
+            store.set("phone.dy", String.valueOf((int) (event.y() - dragY) - (height - H) / 2));
+            rebuildWidgets();
+            return true;
+        }
         if (page == Page.PAINT && painting) {
             paintAt(event.x(), event.y());
             return true;
@@ -560,6 +603,7 @@ class PhoneScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragging) { dragging = false; return true; }
         if (page == Page.PAINT && painting) { painting = false; return true; }
         return super.mouseReleased(event);
     }
@@ -658,7 +702,7 @@ class PhoneScreen extends Screen {
                 for (int i = 1; i < 3; i++) g.fill(x + 14 + (W - 28) * i / 3, top, x + 15 + (W - 28) * i / 3, bottom, 0x447FFFFF);
                 for (int i = 1; i < 3; i++) g.fill(x + 14, top + (bottom - top) * i / 3, x + W - 14, top + 1 + (bottom - top) * i / 3, 0x447FFFFF);
                 g.centeredText(font, minecraft.player == null ? "Keine Welt geöffnet" : "Live-Sucher", x + W / 2, bottom - 14, 0xFFFFFFFF);
-                if (!result.isBlank()) g.centeredText(font, result, x + W / 2, bottom + 8, 0xFFBBE8C4);
+                g.centeredText(font, "Zielen, dann K", x + W / 2, top + 8, 0xFFBBE8C4);
             }
             case MESSAGES, CALC -> {
                 g.centeredText(font, page == Page.CALC ? "Rechner" : "Nachrichten", x + W / 2, y + 24, 0xFFFFFFFF);
@@ -691,29 +735,53 @@ class PhoneScreen extends Screen {
         else drawWrapped(g, List.of(TwitchOAuth.status().isBlank() ? "Mit Twitch anmelden, um Chat zu lesen und zu schreiben." : TwitchOAuth.status()), y + top + 18, y + (wide ? 80 : 126));
     }
 
+    private record Part(String text, EmoteImages.Picture picture, int x, int color) {}
+
     private void drawTwitchMessages(GuiGraphicsExtractor g, List<String> messages, int top, int bottom) {
-        List<String> rows = new ArrayList<>(), names = new ArrayList<>();
-        List<Integer> colors = new ArrayList<>();
-        for (String message : messages) {
+        if (emoteSource != TwitchEmotes.list()) {
+            emoteSource = TwitchEmotes.list();
+            emoteMap = new HashMap<>();
+            for (TwitchEmotes.Emote e : emoteSource) emoteMap.put(e.name(), e);
+        }
+        List<List<Part>> rows = new ArrayList<>();
+        int max = W - 24;
+        // Nur so viele Nachrichten aufbereiten, wie höchstens sichtbar sind
+        for (String message : messages.subList(Math.max(0, messages.size() - 20), messages.size())) {
             int color = chat.colorForLine(message);
             int colon = message.indexOf(": ");
-            String name = colon > 0 ? message.substring(0, colon + 1) : "";
-            while (!message.isEmpty()) {
-                String part = font.plainSubstrByWidth(message, W - 24);
-                if (part.isEmpty()) break;
-                rows.add(part);
-                names.add(part.startsWith(name) ? name : "");
-                colors.add(color);
-                name = "";
-                message = message.substring(part.length());
+            List<Part> row = new ArrayList<>();
+            int cursor = 0, nameWords = colon > 0 ? message.substring(0, colon).split(" ").length : 0, index = 0;
+            for (String word : message.split(" ")) {
+                int tint = index++ < nameWords ? color : 0xFFF0F0F0;
+                TwitchEmotes.Emote emote = emoteMap.get(word);
+                EmoteImages.Picture picture = emote == null ? null : EmoteImages.get(emote);
+                do {
+                    String piece = picture != null ? word : font.plainSubstrByWidth(word, max);
+                    int width = picture != null ? picture.width() : font.width(piece);
+                    if (cursor > 0 && cursor + width > max) { rows.add(row); row = new ArrayList<>(); cursor = 0; }
+                    row.add(new Part(piece, picture, cursor, tint));
+                    cursor += width + 4;
+                    word = picture != null || piece.isEmpty() ? "" : word.substring(piece.length());
+                } while (!word.isEmpty());
             }
+            rows.add(row);
         }
-        int max = Math.max(0, (bottom - top) / 10);
-        for (int i = Math.max(0, rows.size() - max), line = top; i < rows.size(); i++, line += 10) {
-            String name = names.get(i);
-            if (!name.isEmpty()) g.text(font, name, x + 12, line, colors.get(i));
-            g.text(font, rows.get(i).substring(name.length()), x + 12 + font.width(name), line, 0xFFF0F0F0);
+        int first = rows.size(), used = 0;
+        while (first > 0) {
+            int h = rowHeight(rows.get(first - 1));
+            if (used + h > bottom - top) break;
+            used += h;
+            first--;
         }
+        for (int i = first, line = top; i < rows.size(); line += rowHeight(rows.get(i)), i++)
+            for (Part part : rows.get(i)) {
+                if (part.picture() != null) EmoteImages.draw(g, part.picture(), x + 12 + part.x(), line);
+                else g.text(font, part.text(), x + 12 + part.x(), line + (rowHeight(rows.get(i)) - 10) / 2, part.color());
+            }
+    }
+
+    private int rowHeight(List<Part> row) {
+        return row.stream().anyMatch(p -> p.picture() != null) ? EmoteImages.H + 1 : 10;
     }
 
     /** Bricht Zeilen um und zeigt die neuesten, die hineinpassen. */

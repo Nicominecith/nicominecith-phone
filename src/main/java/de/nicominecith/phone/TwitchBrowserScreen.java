@@ -1,5 +1,6 @@
 package de.nicominecith.phone;
 
+import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -97,6 +98,7 @@ final class TwitchBrowserScreen extends Screen {
         graphics.fill(phoneX + phoneW / 2 - 20, phoneY + 4, phoneX + phoneW / 2 + 20, phoneY + 11, 0xFF050507);
         graphics.text(font, Skin.time(store), phoneX + 10, phoneY + 6, 0xFFFFFFFF);
         graphics.text(font, "⟳", phoneX + phoneW - 20, phoneY + phoneH - 12, 0xFFFFFFFF);
+        graphics.text(font, "Extern", phoneX + 8, phoneY + phoneH - 12, 0xFFFFFFFF);
         graphics.text(font, "Web", phoneX + phoneW - 30, phoneY + 6, 0xFFDDDDDD);
 
         if (textureView != null) {
@@ -134,7 +136,8 @@ final class TwitchBrowserScreen extends Screen {
                 store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
                 updateBounds();
                 if (browser != null) browser.resize(px(viewW), px(viewH));
-            } else onClose();
+            } else if (event.x() < phoneX + 45) Blaze3D.openUri(java.net.URI.create(url));
+            else onClose();
             return true;
         }
         MCEFBrowser current = browser;
