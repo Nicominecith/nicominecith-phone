@@ -1,7 +1,7 @@
 package de.nicominecith.phone;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.dimaskama.mcef.api.MCEFApi;
 import net.dimaskama.mcef.api.MCEFBrowser;
@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2f;
@@ -63,7 +63,7 @@ final class TwitchBrowserScreen extends Screen {
         GpuTextureView textureView = current == null ? null : current.getTextureView();
         if (textureView != null) {
             graphics.guiRenderState.addGuiElement(new BlitRenderState(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 TextureSetup.singleTexture(textureView,
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 new Matrix3x2f(graphics.pose()),

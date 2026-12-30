@@ -40,6 +40,13 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
     if v < (26, 2):
         s = s.replace('.gui.setScreen(', '.setScreen(')
         s = s.replace('.gui.hud.isHidden()', '.options.hideGui')
+    if f.name == 'TwitchBrowserScreen.java':
+        if v < (26, 4):
+            s = s.replace('net.minecraft.client.gui.GuiPipeline', 'net.minecraft.client.renderer.RenderPipelines')
+            s = s.replace('GuiPipeline.TEXTURED', 'RenderPipelines.GUI_TEXTURED')
+        if v < (26, 3):
+            s = s.replace('com.mojang.renderpearl.api.textures.FilterMode', 'com.mojang.blaze3d.textures.FilterMode')
+            s = s.replace('com.mojang.renderpearl.api.textures.GpuTextureView', 'com.mojang.blaze3d.textures.GpuTextureView')
     if old:
         s = s.replace('GuiGraphicsExtractor', 'GuiGraphics').replace('.centeredText(', '.drawCenteredString(')
         s = re.sub(r'\bg\.text\(', 'g.drawString(', s)
