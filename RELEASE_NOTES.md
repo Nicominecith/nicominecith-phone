@@ -1,1 +1,1 @@
-Für den NoRisk Client (26.2): Modul-Einstellungen mit Tastenbelegung, Low-Grafik, Mini-Video, Querformat, Zustand bleibt nach ESC erhalten.
+Für Minecraft 1.21.10, 1.21.11, 26.1.x, 26.2, 26.3 und 26.4. Neue Einstellungsseite, verschiebbares Video-Overlay mit Chat, Twitch-Abmelden, Chat verbindet beim Stream automatisch, Karte nur auf zedix.de.

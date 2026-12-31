@@ -17,6 +17,7 @@ final class TwitchChat implements WebSocket.Listener {
     private volatile boolean joined;
     private volatile int attempt;
 
+    String channel() { return channel; }
     synchronized List<String> lines() { return List.copyOf(lines); }
     synchronized int colorForLine(String line) {
         int colon = line.indexOf(':');

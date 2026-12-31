@@ -30,6 +30,7 @@ final class Store {
     String get(String key) { return props.getProperty(key, ""); }
 
     void set(String key, String value) {
+        if (value.equals(props.getProperty(key))) return;
         synchronized (props) {
             props.setProperty(key, value);
             try (var out = Files.newBufferedWriter(file)) { props.store(out, "Twitch-Tokens lokal; niemals weitergeben."); }

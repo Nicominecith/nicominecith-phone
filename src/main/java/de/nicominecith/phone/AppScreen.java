@@ -318,6 +318,14 @@ class AppScreen extends Screen implements Ui {
             round(bx + 23, by - 2, 11, 11, 0xFFE44848);
             text(String.valueOf(Math.min(9, PhoneNotifications.recent().size())), bx + 29, by, 0xFFFFFFFF);
         }
+        if (name.equals("Maps") && !MiniMap.allowed(store)) { // Schloss wie bei gesperrten Modulen
+            round(bx + 21, by - 3, 13, 13, 0xEE202126);
+            rect(bx + 25, by - 1, 5, 1, 0xFFD0D0D0);
+            rect(bx + 25, by, 1, 3, 0xFFD0D0D0);
+            rect(bx + 29, by, 1, 3, 0xFFD0D0D0);
+            rect(bx + 24, by + 3, 7, 5, 0xFFD0D0D0);
+            rect(bx + 27, by + 4, 1, 2, 0xFF202126);
+        }
         boolean showLabel = label && !store.get("home.labels").equals("false");
         if (showLabel) text(font.plainSubstrByWidth(shortName(name), 50), bx + 16, by + 35, 0xFFFFFFFF);
         zones.add(new Zone(bx, by, 32, showLabel ? 44 : 32, () -> openApp(name), name, inner));

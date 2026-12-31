@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
@@ -34,6 +36,15 @@ public class PhoneMod implements ClientModInitializer {
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "mini_video"),
                 (graphics, deltaTracker) -> TwitchBrowserScreen.renderMini(graphics));
+        // Overlay verschieben, solange ein Menü oder der Chat offen ist
+        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            ScreenMouseEvents.allowMouseClick(screen).register((s, event) ->
+                    !TwitchBrowserScreen.miniPressed(event.x(), event.y(), event.button()));
+            ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> !TwitchBrowserScreen.miniReleased());
+            ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, horizontal, vertical) ->
+                    !TwitchBrowserScreen.miniScrolled(mx, my, vertical));
+            ScreenEvents.remove(screen).register(s -> TwitchBrowserScreen.miniReleased());
+        });
         // Erst im ersten Tick anmelden, dann ist der NoRisk Client fertig geladen
         boolean[] noRiskDone = {false};
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

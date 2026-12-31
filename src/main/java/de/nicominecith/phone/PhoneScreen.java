@@ -119,6 +119,8 @@ class PhoneScreen extends Screen {
                     () -> loadProfile(store.get("twitch.channel")));
                 button("Zurück", landscape ? 88 : 30, landscape ? 98 : 218, landscape ? 68 : 100,
                     () -> open(Page.TWITCH));
+                if (TwitchOAuth.loggedIn(store)) button("Abmelden", landscape ? 162 : 30, landscape ? 98 : 188,
+                    landscape ? 78 : 100, () -> { TwitchOAuth.logout(store); chat = null; open(Page.TWITCH); });
             }
             case TWITCH_DISCOVER -> {
                 boolean landscape = W > H;

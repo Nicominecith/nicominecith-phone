@@ -5,5 +5,5 @@
   "key.nicophone.rotate": "Rotate phone (portrait/landscape)",
   "modmenu.descriptionTranslation.nicophone": "Your smartphone in Minecraft. Press K to open it.\n\n• Twitch with chat, emotes, streamer search and in-game streams\n• Playcraft Store with games such as Tetris, Snake, 2048 and Minesweeper\n• Messages, notes, camera, gallery, paint, music and alarm\n• Tools: compass, Nether calculator, waypoints, calculator\n• Wallpapers, case colours and your own pictures\n\nRequires Fabric API and MCEF Modern.",
   "modmenu.summaryTranslation.nicophone": "Smartphone with Twitch, games and apps",
-  "nicophone.module.description": "Your phone. Left click: on/off, right click: keys and graphics settings."
+  "nicophone.module.description": "Smartphone with apps, games and Twitch."
 }

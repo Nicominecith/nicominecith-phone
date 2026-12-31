@@ -8,10 +8,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Karte im Handy. Auf Servern gesperrt, außer selbst freigeschaltet. */
+/** Karte im Handy. Auf allen Servern gesperrt außer zedix.de. */
 final class MiniMap {
-    /** Diese Server bleiben immer gesperrt. */
-    private static final List<String> NEVER = List.of("hugosmp.net", "hugo-smp.net", "windsmp.net", "windsmp.eu", "windsmp.minecra.fr");
+    /** Nur auf diesem Server (und seinen Subdomains) ist die Karte erlaubt. */
+    private static final String ALLOWED = "zedix.de";
     private static final int W = 70, H = 80;
     private final int[] pixels = new int[W * H];
     private long updated;
@@ -35,11 +35,7 @@ final class MiniMap {
         var server = mc.getCurrentServer();
         if (server == null) return false;
         String host = server.ip.toLowerCase(Locale.ROOT).trim().replaceFirst(":\\d+$", "").replaceFirst("\\.$", "");
-        if (NEVER.stream().anyMatch(d -> host.equals(d) || host.endsWith("." + d))) return false;
-        try {
-            return Files.readAllLines(store.dir.resolve("maps_erlaubt.txt")).stream()
-                .anyMatch(line -> line.trim().equalsIgnoreCase(host));
-        } catch (IOException e) { return false; }
+        return host.equals(ALLOWED) || host.endsWith("." + ALLOWED);
     }
 
     void draw(Ui u) {

@@ -34,11 +34,36 @@ final class TwitchBrowserScreen extends Screen {
     private int phoneX, phoneY, phoneW = 160, phoneH = 260;
     private int viewX, viewY, viewW, viewH;
 
-    /** Vorschaubild des Streams, lädt jede Minute neu (braucht keinen Video-Codec). */
+    /** Vorschaubild des Streams. Echtes Twitch-Video braucht H.264, das MCEF nicht mitbringt. */
     static String live(String channel) {
-        return "data:text/html,<meta http-equiv=refresh content=60><body style='margin:0;background:black'>"
-            + "<img style='width:100%' src='https://static-cdn.jtvnw.net/previews-ttv/live_user_"
-            + channel.toLowerCase(java.util.Locale.ROOT) + "-640x360.jpg'>";
+        return "data:text/html,<body style='margin:0;background:black'><img id=i style='width:100%'><script>"
+            + "function r(){i.src='https://static-cdn.jtvnw.net/previews-ttv/live_user_"
+            + channel.toLowerCase(java.util.Locale.ROOT) + "-640x360.jpg?t='+Date.now()}r();setInterval(r,30000)</script>";
+    }
+
+    private static String channelOf(String url) {
+        var m = java.util.regex.Pattern.compile("live_user_([a-z0-9_]+)-").matcher(url);
+        return url.startsWith("data:") && m.find() ? m.group(1) : "";
+    }
+
+    /** Verbindet den Chat passend zum geöffneten Stream. */
+    private static void connectChat(Store store, String channel) {
+        var old = TwitchSession.chat();
+        if (channel.isEmpty() || old != null && old.channel().equals(channel)) return;
+        if (TwitchOAuth.loggedIn(store) && !TwitchOAuth.working())
+            TwitchOAuth.withValidToken(store, (user, token) ->
+                Minecraft.getInstance().execute(() -> startChat(channel, user, token)));
+        else startChat(channel, "", "");
+    }
+
+    private static void startChat(String channel, String user, String token) {
+        if (current == null || !channelOf(current.url).equals(channel)) return;
+        var old = TwitchSession.chat();
+        if (old != null && old.channel().equals(channel)) return;
+        TwitchChat next = new TwitchChat();
+        next.connect(channel, user, token);
+        TwitchSession.setChat(next);
+        if (!token.isBlank()) TwitchEmotes.load(channel, token);
     }
 
     TwitchBrowserScreen(Screen parent, Store store, String url) {
@@ -48,6 +73,7 @@ final class TwitchBrowserScreen extends Screen {
         this.url = url;
         if (current != null) current.dispose();
         current = this;
+        connectChat(store, channelOf(url));
     }
 
     private void updateBounds() {
@@ -137,7 +163,7 @@ final class TwitchBrowserScreen extends Screen {
             if (chat != null) {
                 var lines = chat.lines();
                 for (int n = Math.max(0, lines.size() - Math.max(0, (last - row - 12) / 11 + 1)); n < lines.size(); n++)
-                    graphics.text(font, font.plainSubstrByWidth(lines.get(n), phoneW - 12), phoneX + 6, row += 11, 0xFFFFFFFF);
+                    graphics.text(font, font.plainSubstrByWidth(lines.get(n), phoneW - 12), phoneX + 6, row += 11, chat.colorForLine(lines.get(n)));
             }
         }
         graphics.fill(phoneX + phoneW / 2 - 25, phoneY + phoneH - 6, phoneX + phoneW / 2 + 25, phoneY + phoneH - 3, 0xFFAAAAAA);
@@ -153,21 +179,83 @@ final class TwitchBrowserScreen extends Screen {
             0xFFFFFFFF, graphics.scissorStack.peek()));
     }
 
-    /** Mini-Video in einer Bildschirmecke, während man normal spielt. */
+    private static int miniX, miniY, miniW, miniH, grabX, grabY;
+    private static long miniSeen;
+    private static boolean miniDrag;
+
+    /** Video-Overlay. Bei offenem Menü oder Chat mit der Maus verschiebbar. */
     static void renderMini(GuiGraphicsExtractor graphics) {
         TwitchBrowserScreen web = current;
-        if (web == null || web.visible || web.store.get("pip").equals("false")) return;
+        if (web == null || web.visible || web.store.get("pip").equals("false") || !NoRiskModule.enabled(web.store)) return;
         MCEFBrowser b = web.browser;
         GpuTextureView view = b == null ? null : b.getTextureView();
         if (view == null || web.viewW <= 0) return;
-        int w = new int[]{100, 140, 200}[SettingsScreen.pick(web.store, "pip.size", 3)];
+        var mc = Minecraft.getInstance();
+        var window = mc.getWindow();
+        var chat = web.store.get("pip.chat").equals("false") || channelOf(web.url).isEmpty() ? null : TwitchSession.chat();
+        int w = miniWidth(web.store);
         int h = w * web.viewH / web.viewW;
+        int total = h + (chat == null ? 0 : 56);
+        int freeX = Math.max(1, window.getGuiScaledWidth() - w - 4), freeY = Math.max(1, window.getGuiScaledHeight() - total - 4);
+        if (miniDrag) {
+            int nx = (int) (mc.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth()) - grabX;
+            int ny = (int) (mc.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight()) - grabY;
+            web.store.set("pip.x", String.valueOf(Math.max(0, Math.min(1000, (nx - 2) * 1000 / freeX))));
+            web.store.set("pip.y", String.valueOf(Math.max(0, Math.min(1000, (ny - 2) * 1000 / freeY))));
+        }
         int corner = SettingsScreen.pick(web.store, "pip.corner", 4);
-        var window = Minecraft.getInstance().getWindow();
-        int x = corner == 0 || corner == 2 ? window.getGuiScaledWidth() - w - 6 : 6;
-        int y = corner < 2 ? 6 : window.getGuiScaledHeight() - h - 50;
-        graphics.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xFF050507);
+        int x, y;
+        if (web.store.get("pip.x").isEmpty()) {
+            x = corner == 0 || corner == 2 ? window.getGuiScaledWidth() - w - 6 : 6;
+            y = corner < 2 ? 6 : Math.max(6, window.getGuiScaledHeight() - total - 50);
+        } else {
+            x = 2 + freeX * Controls.offset(web.store, "pip.x") / 1000;
+            y = 2 + freeY * Controls.offset(web.store, "pip.y") / 1000;
+        }
+        miniX = x; miniY = y; miniW = w; miniH = total; miniSeen = System.currentTimeMillis();
+        graphics.fill(x - 2, y - 2, x + w + 2, y + total + 2, 0xB0101014);
         blit(graphics, view, x, y, x + w, y + h);
+        if (chat != null) {
+            var lines = chat.lines();
+            int row = y + h + 2;
+            for (int n = Math.max(0, lines.size() - 5); n < lines.size(); n++, row += 11)
+                graphics.text(mc.font, mc.font.plainSubstrByWidth(lines.get(n), w - 4), x + 2, row, chat.colorForLine(lines.get(n)));
+        }
+    }
+
+    static int miniWidth(Store store) {
+        int w = Controls.offset(store, "pip.w");
+        return w == 0 ? 140 : Math.max(80, Math.min(260, w));
+    }
+
+    private static boolean onMini(double mx, double my) {
+        return current != null && System.currentTimeMillis() - miniSeen < 200
+            && mx >= miniX && mx < miniX + miniW && my >= miniY && my < miniY + miniH;
+    }
+
+    /** Linksklick zieht das Overlay, Rechtsklick öffnet es wieder im Handy. */
+    static boolean miniPressed(double mx, double my, int button) {
+        if (!onMini(mx, my)) return false;
+        if (button == 1) {
+            Minecraft.getInstance().gui.setScreen(current);
+        } else {
+            miniDrag = true;
+            grabX = (int) mx - miniX;
+            grabY = (int) my - miniY;
+        }
+        return true;
+    }
+
+    static boolean miniReleased() {
+        boolean was = miniDrag;
+        miniDrag = false;
+        return was;
+    }
+
+    static boolean miniScrolled(double mx, double my, double amount) {
+        if (!onMini(mx, my) || amount == 0) return false;
+        current.store.set("pip.w", String.valueOf(Math.max(80, Math.min(260, miniWidth(current.store) + (amount > 0 ? 10 : -10)))));
+        return true;
     }
 
     /** Außerhalb einer Welt soll nichts unsichtbar weiterspielen. */
@@ -219,7 +307,7 @@ final class TwitchBrowserScreen extends Screen {
                 minecraft.gui.setScreen(back);
             } else if (event.x() >= phoneX + 45 && event.x() < phoneX + 92) typing = !typing;
             else if (event.x() < phoneX + 45) Blaze3D.openUri(java.net.URI.create(url.startsWith("data:")
-                ? "https://www.twitch.tv/" + url.replaceAll(".*live_user_([a-z0-9_]+)-.*", "$1") : url));
+                ? "https://www.twitch.tv/" + channelOf(url) : url));
             return true;
         }
         MCEFBrowser current = browser;

@@ -21,6 +21,8 @@ final class TwitchOAuth {
     private static final HttpClient HTTP = HttpClient.newBuilder().build();
     private static volatile String status = "";
     private static volatile boolean working;
+    /** Zählt bei jedem Abmelden hoch, damit laufende Anmeldungen nichts mehr speichern. */
+    private static volatile int session;
 
     private TwitchOAuth() {}
 
@@ -28,9 +30,22 @@ final class TwitchOAuth {
     static boolean working() { return working; }
     static boolean loggedIn(Store store) { return !store.get("twitch.user").isBlank() && !store.get("twitch.token").isBlank(); }
 
+    static void logout(Store store) {
+        session++;
+        String token = store.get("twitch.token");
+        for (String key : new String[]{"token", "refresh", "user", "expiresAt"}) store.set("twitch." + key, "");
+        TwitchSession.setChat(null);
+        status = "Von Twitch abgemeldet.";
+        if (!token.isBlank()) HTTP.sendAsync(HttpRequest.newBuilder(URI.create("https://id.twitch.tv/oauth2/revoke"))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .POST(HttpRequest.BodyPublishers.ofString(form("client_id", CLIENT_ID, "token", token))).build(),
+            HttpResponse.BodyHandlers.discarding());
+    }
+
     static void login(Store store) {
         if (working) return;
         working = true;
+        int mine = session;
         status = "Twitch-Anmeldung wird vorbereitet ...";
         Thread thread = new Thread(() -> {
             try {
@@ -46,6 +61,7 @@ final class TwitchOAuth {
                 Minecraft.getInstance().execute(() -> Blaze3D.openUri(URI.create(verification)));
                 while (System.currentTimeMillis() < deadline) {
                     Thread.sleep(interval * 1000L);
+                    if (mine != session) return;
                     String body = post(TOKEN_URL, form("client_id", CLIENT_ID, "device_code", code,
                         "scopes", scopes, "grant_type", "urn:ietf:params:oauth:grant-type:device_code"));
                     String token = value(body, "access_token");
@@ -53,6 +69,7 @@ final class TwitchOAuth {
                         String refresh = value(body, "refresh_token");
                         int expires = number(body, "expires_in", 14400);
                         String login = validate(token);
+                        if (mine != session) return;
                         store.set("twitch.token", token);
                         store.set("twitch.refresh", refresh);
                         store.set("twitch.expiresAt", String.valueOf(Instant.now().getEpochSecond() + expires));
@@ -87,6 +104,7 @@ final class TwitchOAuth {
         String refresh = store.get("twitch.refresh");
         if (refresh.isBlank()) { ready.accept("", ""); return; }
         working = true;
+        int mine = session;
         status = "Twitch-Zugang wird erneuert ...";
         Thread thread = new Thread(() -> {
             try {
@@ -95,6 +113,7 @@ final class TwitchOAuth {
                 if (next.isBlank()) throw new IllegalStateException("Twitch-Zugang abgelaufen. Bitte erneut anmelden.");
                 String nextRefresh = value(body, "refresh_token");
                 int duration = number(body, "expires_in", 14400);
+                if (mine != session) return;
                 store.set("twitch.token", next);
                 if (!nextRefresh.isBlank()) store.set("twitch.refresh", nextRefresh);
                 store.set("twitch.expiresAt", String.valueOf(Instant.now().getEpochSecond() + duration));
