@@ -35,12 +35,14 @@ public class PhoneMod implements ClientModInitializer {
             if (player != null && !sender.name().equals(player.getGameProfile().name())) Sounds.notify(data);
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "mini_video"),
-                (graphics, deltaTracker) -> TwitchBrowserScreen.renderMini(graphics));
+                TwitchBrowserScreen::renderMini);
         // Overlay verschieben, solange ein Menü oder der Chat offen ist
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) ->
                     !TwitchBrowserScreen.miniPressed(event.x(), event.y(), event.button()));
             ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> !TwitchBrowserScreen.miniReleased());
+            ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) ->
+                    !TwitchBrowserScreen.miniDragged(event.x(), event.y()));
             ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, horizontal, vertical) ->
                     !TwitchBrowserScreen.miniScrolled(mx, my, vertical));
             ScreenEvents.remove(screen).register(s -> TwitchBrowserScreen.miniReleased());

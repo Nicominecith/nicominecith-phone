@@ -179,7 +179,7 @@ final class TwitchBrowserScreen extends Screen {
             0xFFFFFFFF, graphics.scissorStack.peek()));
     }
 
-    private static int miniX, miniY, miniW, miniH, grabX, grabY;
+    private static int miniX, miniY, miniW, miniH, grabX, grabY, freeX = 1, freeY = 1;
     private static long miniSeen;
     private static boolean miniDrag;
 
@@ -196,13 +196,8 @@ final class TwitchBrowserScreen extends Screen {
         int w = miniWidth(web.store);
         int h = w * web.viewH / web.viewW;
         int total = h + (chat == null ? 0 : 56);
-        int freeX = Math.max(1, window.getGuiScaledWidth() - w - 4), freeY = Math.max(1, window.getGuiScaledHeight() - total - 4);
-        if (miniDrag) {
-            int nx = (int) (mc.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth()) - grabX;
-            int ny = (int) (mc.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight()) - grabY;
-            web.store.set("pip.x", String.valueOf(Math.max(0, Math.min(1000, (nx - 2) * 1000 / freeX))));
-            web.store.set("pip.y", String.valueOf(Math.max(0, Math.min(1000, (ny - 2) * 1000 / freeY))));
-        }
+        freeX = Math.max(1, window.getGuiScaledWidth() - w - 4);
+        freeY = Math.max(1, window.getGuiScaledHeight() - total - 4);
         int corner = SettingsScreen.pick(web.store, "pip.corner", 4);
         int x, y;
         if (web.store.get("pip.x").isEmpty()) {
@@ -243,6 +238,13 @@ final class TwitchBrowserScreen extends Screen {
             grabX = (int) mx - miniX;
             grabY = (int) my - miniY;
         }
+        return true;
+    }
+
+    static boolean miniDragged(double mx, double my) {
+        if (!miniDrag || current == null) return false;
+        current.store.set("pip.x", String.valueOf(Math.max(0, Math.min(1000, ((int) mx - grabX - 2) * 1000 / freeX))));
+        current.store.set("pip.y", String.valueOf(Math.max(0, Math.min(1000, ((int) my - grabY - 2) * 1000 / freeY))));
         return true;
     }
 

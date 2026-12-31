@@ -28,6 +28,9 @@ def mcef_modern():
 for f in pathlib.Path('src/main/java').rglob('*.java'):
     s = f.read_text(encoding='utf-8')
     if v < (26, 4):
+        # Zeilen mit "// ab26.4" fallen weg, "//alt " Zeilen werden aktiv
+        s = re.sub(r'^.*// ab26\.4\n', '', s, flags=re.MULTILINE).replace('//alt ', '')
+        s = s.replace('TwitchBrowserScreen::renderMini', '(graphics, deltaTracker) -> TwitchBrowserScreen.renderMini(graphics)')
         s = s.replace('HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), TwitchOverlay::render);',
                       'HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "twitch_panel"), (graphics, deltaTracker) -> render(graphics));')
         g = 'GuiGraphics' if old else 'GuiGraphicsExtractor'
@@ -62,8 +65,8 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         # 1.21.10's TextureSetup takes only the view; the sampler overload
         # and RenderSystem sampler cache are present in 1.21.11 and later.
         if mc == '1.21.10':
-            s = re.sub(r'TextureSetup\.singleTexture\(textureView,\s*RenderSystem\.getSamplerCache\(\)\.getClampToEdge\(FilterMode\.LINEAR\)\)',
-                       'TextureSetup.singleTexture(textureView)', s)
+            s = re.sub(r'TextureSetup\.singleTexture\((\w+),\s*RenderSystem\.getSamplerCache\(\)\.getClampToEdge\(FilterMode\.LINEAR\)\)',
+                       r'TextureSetup.singleTexture(\1)', s)
             s = re.sub(r'^import com\.mojang\.blaze3d\.systems\.RenderSystem;\s*$', '', s, flags=re.MULTILINE)
             s = re.sub(r'^import com\.mojang\.blaze3d\.textures\.FilterMode;\s*$', '', s, flags=re.MULTILINE)
     if f.name == 'PhoneScreen.java' and v < (26, 2):
@@ -76,8 +79,7 @@ for f in pathlib.Path('src/main/java').rglob('*.java'):
         s = s.replace('keymapping.v1.KeyMappingHelper', 'keybinding.v1.KeyBindingHelper')
         s = s.replace('KeyMappingHelper.registerKeyMapping', 'KeyBindingHelper.registerKeyBinding')
     if v < (1, 21, 11):
-        s = s.replace('net.minecraft.resources.Identifier', 'net.minecraft.resources.ResourceLocation')
-        s = s.replace('Identifier.fromNamespaceAndPath', 'ResourceLocation.fromNamespaceAndPath')
+        s = re.sub(r'\bIdentifier\b', 'ResourceLocation', s)
         s = s.replace('net.minecraft.util.Util', 'net.minecraft.Util')
     f.write_text(s, encoding='utf-8')
 
