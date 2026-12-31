@@ -41,6 +41,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -f jars/*-sources.jar
-          gh release create "v1.17.0-build.${{ github.run_number }}" jars/*.jar \
-            --title "Nicominecith Phone 1.17.0 (Build ${{ github.run_number }})" \
+          gh release create "v1.20.1-build.${{ github.run_number }}" jars/*.jar \
+            --title "Nicominecith Phone 1.20.1 (Build ${{ github.run_number }})" \
             --notes-file RELEASE_NOTES.md --target "${{ github.sha }}" --latest

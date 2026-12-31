@@ -144,8 +144,7 @@ class PhoneScreen extends Screen {
             case TWITCH_PROFILE -> {
                 boolean landscape = W > H;
                 button("▶ Stream ansehen", 10, landscape ? 104 : 170, landscape ? 198 : 140, () -> {
-                    if (viewedChannel != null) minecraft.gui.setScreen(new TwitchBrowserScreen(this, store,
-                        "https://www.twitch.tv/" + viewedChannel.login()));
+                    if (viewedChannel != null) minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, TwitchBrowserScreen.live(viewedChannel.login())));
                 });
                 button("Kanal wechseln", 10, landscape ? 126 : 194, landscape ? 118 : 140, () -> {
                     if (viewedChannel != null) {
@@ -382,9 +381,28 @@ class PhoneScreen extends Screen {
             open(Page.TWITCH);
             return;
         }
+        if (suffix.isEmpty()) startChat(channel);
         minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, suffix.isEmpty()
-            ? "https://player.twitch.tv/?channel=" + channel + "&parent=twitch.tv&muted=false"
+            ? TwitchBrowserScreen.live(channel)
             : "https://m.twitch.tv/" + channel + suffix));
+    }
+
+    /** Verbindet den Chat auch ohne Anmeldung (dann nur mitlesen). */
+    private void startChat(String channel) {
+        if (chat != null) return;
+        if (!TwitchOAuth.loggedIn(store)) { useChat(channel, "", ""); return; }
+        TwitchOAuth.withValidToken(store, (login, token) -> minecraft.execute(() -> useChat(channel, login, token)));
+    }
+
+    private void useChat(String channel, String login, String token) {
+        if (chat != null) return;
+        TwitchChat next = new TwitchChat();
+        if (!next.connect(channel, login, token)) return;
+        chat = next;
+        TwitchSession.setChat(next);
+        if (!token.isBlank()) TwitchEmotes.load(channel, token);
+        input = null;
+        rebuildWidgets();
     }
 
     private void runOnClient(Runnable action) {

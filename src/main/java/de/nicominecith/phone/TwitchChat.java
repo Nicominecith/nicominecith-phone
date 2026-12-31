@@ -135,8 +135,20 @@ final class TwitchChat implements WebSocket.Listener {
     }
 
     @Override
-    public CompletionStage<?> onClose(WebSocket ws, int code, String reason) { add("Chat getrennt"); return null; }
+    public CompletionStage<?> onClose(WebSocket ws, int code, String reason) { reconnect(); return null; }
 
     @Override
-    public void onError(WebSocket ws, Throwable error) { add("Chat-Fehler, bitte neu verbinden"); }
+    public void onError(WebSocket ws, Throwable error) { reconnect(); }
+
+    private void reconnect() {
+        if (closed) return;
+        socket = null;
+        joined = false;
+        buffer.setLength(0);
+        user = "";
+        add("Chat getrennt, verbinde neu (nur lesen) ...");
+        java.util.concurrent.CompletableFuture.delayedExecutor(5, java.util.concurrent.TimeUnit.SECONDS).execute(() -> {
+            if (!closed) open(false, "justinfan" + (10000 + new Random().nextInt(80000)), "");
+        });
+    }
 }

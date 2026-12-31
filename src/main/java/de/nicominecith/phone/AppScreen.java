@@ -1,5 +1,6 @@
 package de.nicominecith.phone;
 
+import com.mojang.blaze3d.Blaze3D;
 import java.time.*;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,7 +16,7 @@ class AppScreen extends Screen implements Ui {
     private static final String[] BASE = {"Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr",
         "Kalender", "Wetter", "Kompass", "Twitch", "WhatsApp", "Musik", "YouTube", "Maps", "Galerie", "Wecker", "Banking", "Shoppingliste", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text"};
     private static final String[] DOCK = {"Telefon", "Nachrichten", "Rechner", "Einstellungen"};
-    private static final String[] EXTRA = {"Taschenlampe", "Stacks", "Schere Stein Papier", "Würfel", "Münzwurf", "Spielzeit", "Ping", "Nether", "Wegpunkte", "Werkzeug"};
+    private static final String[] EXTRA = {"SMP", "Taschenlampe", "Stacks", "Schere Stein Papier", "Würfel", "Münzwurf", "Spielzeit", "Ping", "Nether", "Wegpunkte", "Werkzeug"};
     private static final long STARTED = System.currentTimeMillis();
     private int dice;
     private String coin = "", duel = "Wähle!";
@@ -87,7 +88,7 @@ class AppScreen extends Screen implements Ui {
 
     private void openApp(String name) {
         infoApp = "";
-        if (name.equals("Hugo SMP") && !Hugo.onServer()) {
+        if (name.equals("SMP") && !Hugo.onServer()) {
             notice = "Nur auf Hugo SMP";
             noticeUntil = System.currentTimeMillis() + 3000;
             return;
@@ -150,10 +151,19 @@ class AppScreen extends Screen implements Ui {
         y = Controls.place(height, h, Controls.offset(store, "phone.dy")) ;
         zones.clear();
         long now = System.currentTimeMillis();
-        float p = closingAt > 0 ? 1 - Math.min(1f, (now - closingAt) / 250f) : Math.min(1f, (now - pulledAt) / 550f);
-        float ease = 1 - (1 - p) * (1 - p) * (1 - p);
+        float p = closingAt > 0 ? 1 - Math.min(1f, (now - closingAt) / 250f) : Math.min(1f, (now - pulledAt) / 650f);
+        float q = p - 1;
+        float ease = 1 + 2.7f * q * q * q + 1.7f * q * q; // federt leicht über das Ziel
         y += (int) ((1 - ease) * height);
-        x += (int) ((1 - ease) * 90);
+        x += (int) ((1 - ease) * 90 + Math.sin(p * Math.PI) * 30);
+        graphics.pose().pushMatrix();
+        float grow = 0.55f + 0.45f * ease;
+        graphics.pose().translate(x + w / 2f, y + h / 2f);
+        graphics.pose().rotate((1 - ease) * 0.6f);
+        float since = closingAt > 0 || pulledAt == 0 ? 1 : (now - pulledAt - 380) / 420f;
+        float squash = since > 0 && since < 1 ? (float) (Math.sin(since * Math.PI * 3) * (1 - since) * 0.05) : 0;
+        graphics.pose().scale(grow * (1 + squash), grow * (1 - squash));
+        graphics.pose().translate(-x - w / 2f, -y - h / 2f);
         Skin.frame(this, store, -8, -18, w + 16, h + (wide ? 36 : 40));
         if (game == null) {
             Wallpaper.draw(this, store, 0, -12, w, wide ? 174 : 248);
@@ -191,6 +201,13 @@ class AppScreen extends Screen implements Ui {
             round(w / 2 - 24, wide ? 156 : 227, 48, 3, 0xCCFFFFFF);
             zones.add(new Zone(w / 2 - 36, wide ? 150 : 220, 72, 16, () -> { Sounds.back(store); app = ""; game = null; scroll = 0; appAt = System.currentTimeMillis(); }, ""));
         }
+        float glow = closingAt > 0 ? 0 : 1 - Math.min(1f, (System.currentTimeMillis() - pulledAt - 300) / 450f);
+        if (pulledAt > 0 && glow > 0 && glow <= 1) {
+            graphics.fill(x, y - 12, x + w, y + h + 16, (int) (glow * glow * 140) << 24 | 0x66E0FF);
+            int line = y - 12 + (int) ((1 - glow) * (h + 24));
+            graphics.fill(x, line, x + w, line + 3, (int) (glow * 230) << 24 | 0xFFFFFF);
+        }
+        graphics.pose().popMatrix();
     }
 
     private void refreshLiveStreams() {
@@ -250,8 +267,7 @@ class AppScreen extends Screen implements Ui {
                 TwitchApi.Channel channel = liveStreams.get(i);
                 int rowY = liveTop + 12 + i * 20;
                 button("● " + font.plainSubstrByWidth(channel.name(), 88), 8, rowY, 136, 18, 0xFF292330,
-                    () -> minecraft.gui.setScreen(new TwitchBrowserScreen(this, store,
-                        "https://www.twitch.tv/" + channel.login())));
+                    () -> minecraft.gui.setScreen(new TwitchBrowserScreen(this, store, TwitchBrowserScreen.live(channel.login()))));
             }
         }
         button("Alle Benachrichtigungen löschen", 8, 193, 136, 18, 0xFF30313A, () -> PhoneNotifications.clear());
@@ -307,8 +323,7 @@ class AppScreen extends Screen implements Ui {
         all.removeAll(List.of(DOCK));
         for (String s : EXTRA) if (installed(s)) all.add(s);
         for (String s : Games.NAMES) if (installed(s)) all.add(s);
-        all.add(0, "Hugo SMP");
-        all.addAll(Extras.NAMES);
+        all.add("Tools");
         if (store.get("home.sort").equals("true")) all.sort(String.CASE_INSENSITIVE_ORDER);
         boolean wide = wideHome();
         if (wide) all.addAll(0, List.of(DOCK));

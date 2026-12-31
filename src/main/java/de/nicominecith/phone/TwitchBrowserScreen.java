@@ -30,6 +30,13 @@ final class TwitchBrowserScreen extends Screen {
     private int phoneX, phoneY, phoneW = 160, phoneH = 260;
     private int viewX, viewY, viewW, viewH;
 
+    /** Vorschaubild des Streams, lädt jede Minute neu (braucht keinen Video-Codec). */
+    static String live(String channel) {
+        return "data:text/html,<meta http-equiv=refresh content=60><body style='margin:0;background:black'>"
+            + "<img style='width:100%' src='https://static-cdn.jtvnw.net/previews-ttv/live_user_"
+            + channel.toLowerCase(java.util.Locale.ROOT) + "-640x360.jpg'>";
+    }
+
     TwitchBrowserScreen(Screen parent, Store store, String url) {
         super(Component.literal("Twitch"));
         this.parent = parent;
@@ -48,11 +55,11 @@ final class TwitchBrowserScreen extends Screen {
         viewY = phoneY + 15;
         viewW = phoneW - 8;
         viewH = phoneH - 31;
-        if (url.startsWith("https://player.")) { // Video 16:9, mittig
+        if (url.startsWith("data:")) { // Video 16:9, mittig
             viewH = Math.min(viewH, viewW * 9 / 16);
             viewW = viewH * 16 / 9;
             viewX = phoneX + (phoneW - viewW) / 2;
-            viewY = phoneY + 15 + (phoneH - 31 - viewH) / 2;
+            viewY = phoneY + 15;
         }
     }
 
@@ -121,9 +128,15 @@ final class TwitchBrowserScreen extends Screen {
             String message = status.isBlank() ? "Seite wird geladen ..." : status;
             graphics.centeredText(font, message, phoneX + phoneW / 2, phoneY + phoneH / 2, 0xFFFFFFFF);
         }
-        if (url.startsWith("https://player.") && viewY + viewH + 24 < phoneY + phoneH - 14) {
-            graphics.centeredText(font, "Video schwarz?", phoneX + phoneW / 2, viewY + viewH + 8, 0xFFBBBBBB);
-            graphics.centeredText(font, "Unten \"Extern\" tippen", phoneX + phoneW / 2, viewY + viewH + 20, 0xFFBBBBBB);
+        if (url.startsWith("data:")) { // Vorschau oben, Chat darunter
+            int row = viewY + viewH + 4, last = phoneY + phoneH - 26;
+            graphics.centeredText(font, "Vorschau, kein Live-Video", phoneX + phoneW / 2, row, 0xFF999999);
+            var chat = TwitchSession.chat();
+            if (chat != null) {
+                var lines = chat.lines();
+                for (int n = Math.max(0, lines.size() - Math.max(0, (last - row - 12) / 11 + 1)); n < lines.size(); n++)
+                    graphics.text(font, font.plainSubstrByWidth(lines.get(n), phoneW - 12), phoneX + 6, row += 11, 0xFFFFFFFF);
+            }
         }
         graphics.fill(phoneX + phoneW / 2 - 25, phoneY + phoneH - 6, phoneX + phoneW / 2 + 25, phoneY + phoneH - 3, 0xFFAAAAAA);
     }
@@ -146,8 +159,8 @@ final class TwitchBrowserScreen extends Screen {
                 store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
                 updateBounds();
                 if (browser != null) browser.resize(px(viewW), px(viewH));
-            } else if (event.x() < phoneX + 45) Blaze3D.openUri(java.net.URI.create(url.startsWith("https://player.")
-                ? "https://www.twitch.tv/" + url.replaceAll(".*channel=([a-z0-9_]+).*", "$1") : url));
+            } else if (event.x() < phoneX + 45) Blaze3D.openUri(java.net.URI.create(url.startsWith("data:")
+                ? "https://www.twitch.tv/" + url.replaceAll(".*live_user_([a-z0-9_]+)-.*", "$1") : url));
             else onClose();
             return true;
         }

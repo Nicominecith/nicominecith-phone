@@ -91,7 +91,7 @@ mappings = 'mappings loom.officialMojangMappings()' if old else ''
 java = 21 if old else 25
 pathlib.Path('build.gradle').write_text(f"""plugins {{ id '{plugin}' version '1.19.7' }}
 repositories {{ maven {{ url = 'https://maven.dimaskama.net/releases' }}; mavenCentral() }}
-version = '1.17.0+{mc}'
+version = '1.20.1+{mc}'
 dependencies {{
     implementation 'javazoom:jlayer:1.0.1'
     include 'javazoom:jlayer:1.0.1'

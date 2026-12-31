@@ -4,7 +4,7 @@ import java.util.Set;
 
 /** App-Logos aus textures/icon. */
 final class Icons {
-    private static final Set<String> NAMES = Set.of("Hugo SMP", "Würfel", "Münzwurf", "Spielzeit", "Ping", "WhatsApp", "Musik", "YouTube", "Maps", "Galerie", "Wecker", "Banking", "Shoppingliste", "Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr", "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text", "Tetris", "Nether", "Wegpunkte", "Werkzeug", "Block Runner", "Snake", "TicTacToe", "Memory", "2048", "Minensucher", "Creeper-Klick", "Lichter aus", "Zahlenraten", "Reaktion", "Taschenlampe", "Stacks", "Schere Stein Papier");
+    private static final Set<String> NAMES = Set.of("Tools", "SMP", "Würfel", "Münzwurf", "Spielzeit", "Ping", "WhatsApp", "Musik", "YouTube", "Maps", "Galerie", "Wecker", "Banking", "Shoppingliste", "Store", "Telefon", "Nachrichten", "Notizen", "Rechner", "Uhr", "Kalender", "Wetter", "Kompass", "Twitch", "Wallpaper", "Einstellungen", "Paint", "Kamera", "Text", "Tetris", "Nether", "Wegpunkte", "Werkzeug", "Block Runner", "Snake", "TicTacToe", "Memory", "2048", "Minensucher", "Creeper-Klick", "Lichter aus", "Zahlenraten", "Reaktion", "Taschenlampe", "Stacks", "Schere Stein Papier");
 
     static void draw(Ui u, String name, int x, int y, int px) {
         int size = px * 8 + 8;

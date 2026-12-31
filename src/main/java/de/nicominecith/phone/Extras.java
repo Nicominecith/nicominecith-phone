@@ -28,8 +28,23 @@ final class Extras {
     private static void line(Ui u, int row, String text) { u.text(text, 76, 40 + row * 14, 0xFFFFFFFF); }
     private static void button(Ui u, String label, Runnable action) { u.button(label, 26, 170, 100, 22, 0xFF2D6CDF, action); }
 
+    private static String open = "";
+    private static int menuPage;
+
     static void draw(String app, Ui u, Store store) {
-        if (app.equals("Hugo SMP")) { Hugo.draw(u, store); return; }
+        if (app.equals("Tools")) {
+            if (open.isEmpty()) {
+                for (int i = 0; i < 10; i++) {
+                    String name = NAMES.get(menuPage * 10 + i);
+                    u.button(name, 4 + i % 2 * 74, 22 + i / 2 * 28, 70, 24, 0xFF2C2C3A, () -> open = name);
+                }
+                u.button(menuPage == 0 ? "Weiter ›" : "‹ Zurück", 40, 170, 72, 20, 0xFF2D6CDF, () -> menuPage = 1 - menuPage);
+                return;
+            }
+            u.button("‹ Liste", 4, 196, 50, 16, 0xFF3A3A40, () -> open = "");
+            app = open;
+        }
+        if (app.equals("SMP")) { Hugo.draw(u, store); return; }
         var mc = Minecraft.getInstance();
         var p = mc.player;
         if (p == null) return;

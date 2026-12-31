@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "nicophone",
   "version": "${version}",
-  "name": "Nicominecith Phone",
+  "name": "Nicos Phone",
   "description": "Dein Smartphone in Minecraft (Taste K): Twitch mit Chat und Stream, Playcraft Store mit Spielen, Nachrichten, Notizen, Kamera, Galerie, Paint, Musik, Wecker, Kompass, Wegpunkte, Wallpaper und Gehäusefarben. Benötigt Fabric API und MCEF Modern.",
   "icon": "assets/nicophone/icon.png",
   "environment": "client",
@@ -12,10 +12,10 @@
     ]
   },
   "depends": {
+    "mcef-modern": "*",
     "minecraft": "~26.4",
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",
-    "mcef-modern": "*",
     "java": ">=25"
   },
   "authors": [

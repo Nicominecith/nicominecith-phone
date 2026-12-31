@@ -1,5 +1,3 @@
-# Nicominecith Phone 1.17.0
+# Nicos Phone 1.20.1
 
-- Hugo-SMP-App nur auf Hugo SMP: Item-Preise, Inventarwert, Sitzungsinfos, Pay-Schutz, Chatfilter.
-- Spiele: Bestwerte, Spielende-Anzeige, Snake, 2048 und TicTacToe verbessert.
-- Rechner per Tastatur, Werkzeug-Apps mit Karte.
+- Eigenes Logo für die SMP-App.
