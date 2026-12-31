@@ -529,15 +529,13 @@ class PhoneScreen extends Screen {
 
     private void drawPaint(GuiGraphicsExtractor g) {
         int left = paintLeft(), top = paintTop(), cell = PaintCanvas.CELL;
-        g.fill(left - 2, top - 2, left + PaintCanvas.COLS * cell + 2, top + PaintCanvas.ROWS * cell + 2, 0xFF111116);
-        // gleichfarbige Nachbarfelder zusammen zeichnen, spart FPS
-        for (int row = 0; row < PaintCanvas.ROWS; row++)
-            for (int col = 0, start = 0; col < PaintCanvas.COLS; col++) {
-                int color = paint.pixels[row * PaintCanvas.COLS + start];
-                if (col + 1 < PaintCanvas.COLS && paint.pixels[row * PaintCanvas.COLS + col + 1] == color) continue;
-                g.fill(left + start * cell, top + row * cell, left + (col + 1) * cell, top + (row + 1) * cell, color);
-                start = col + 1;
-            }
+        int right = left + PaintCanvas.COLS * cell, bottom = top + PaintCanvas.ROWS * cell;
+        // Rahmen nur außen herum, unter der Leinwand liegt nichts
+        g.fill(left - 2, top - 2, right + 2, top, 0xFF77777F);
+        g.fill(left - 2, bottom, right + 2, bottom + 2, 0xFF77777F);
+        g.fill(left - 2, top, left, bottom, 0xFF77777F);
+        g.fill(right, top, right + 2, bottom, 0xFF77777F);
+        PaintTexture.draw(g, paint.pixels, left, top);
         for (int i = 0; i < PaintCanvas.COLORS.length; i++) {
             int sx = swatchX(i), sy = swatchY(i);
             g.fill(sx - 1, sy - 1, sx + 21, sy + 14, PaintCanvas.COLORS[i] == paint.color ? 0xFFFFFFFF : 0xFF55555C);
