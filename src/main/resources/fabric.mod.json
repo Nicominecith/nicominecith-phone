@@ -3,7 +3,7 @@
   "id": "nicophone",
   "version": "${version}",
   "name": "Nicos Phone",
-  "description": "Dein Smartphone in Minecraft (Taste K): Twitch mit Chat und Stream, Playcraft Store mit Spielen, Nachrichten, Notizen, Kamera, Galerie, Paint, Musik, Wecker, Kompass, Wegpunkte, Wallpaper und Gehäusefarben. Benötigt Fabric API und MCEF Modern.",
+  "description": "Smartphone-Modul für den NoRisk Client (Taste K): Twitch mit Chat und Stream, Playcraft Store mit Spielen, Nachrichten, Notizen, Kamera, Galerie, Paint, Musik, Wecker, Kompass, Wegpunkte, Wallpaper und Gehäusefarben. Benötigt Fabric API und MCEF Modern.",
   "icon": "assets/nicophone/icon.png",
   "environment": "client",
   "entrypoints": {

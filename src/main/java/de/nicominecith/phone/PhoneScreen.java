@@ -607,7 +607,7 @@ class PhoneScreen extends Screen {
         boolean island = Math.abs(event.x() - (x + W / 2)) < 22 && event.y() >= y && event.y() < y + 16;
         boolean edge = event.y() >= y - 4 && event.y() < y + H + 4
             && (event.x() >= x - 10 && event.x() < x + 4 || event.x() >= x + W - 4 && event.x() < x + W + 10);
-        if (island || edge) {
+        if (island || edge || event.button() == 1 && event.x() >= x && event.x() < x + W && event.y() >= y && event.y() < y + H) {
             dragging = true;
             dragX = event.x() - x;
             dragY = event.y() - y;
@@ -843,6 +843,7 @@ class PhoneScreen extends Screen {
 
     @Override
     public void removed() {
+        Phone.remember(this);
         // Bild bleibt erhalten, wenn das Handy geschlossen wird
         if (page == Page.PAINT) try { paint.write(paintWork(), 1); }
         catch (java.io.IOException e) { System.err.println("[nicophone] " + e); }

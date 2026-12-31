@@ -13,6 +13,7 @@ final class Wallpaper {
     private static int[] pixels;
 
     static void draw(Ui u, Store store, int left, int top, int width, int height) {
+        if (Phone.lowGraphics(store)) { u.rect(left, top, width, height, 0xFF1C2233); return; }
         String name = store.get("wallpaper").isEmpty() ? "mc1" : store.get("wallpaper");
         if (name.matches("mc[1-4]")) { u.image("wallpaper/" + name, left, top, width, height); return; }
         if (!name.equals(loaded)) load(store.walls, name);

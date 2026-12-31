@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
@@ -31,16 +32,19 @@ public class PhoneMod implements ClientModInitializer {
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (player != null && !sender.name().equals(player.getGameProfile().name())) Sounds.notify(data);
         });
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nicophone", "mini_video"),
+                (graphics, deltaTracker) -> TwitchBrowserScreen.renderMini(graphics));
         // Erst im ersten Tick anmelden, dann ist der NoRisk Client fertig geladen
         boolean[] noRiskDone = {false};
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!noRiskDone[0]) { noRiskDone[0] = true; NoRiskModule.register(data); }
-            if (NoRiskModule.consumeOpenRequest()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
+            if (NoRiskModule.consumeOpenRequest()) mc.gui.setScreen(new SettingsScreen(data, null));
+            TwitchBrowserScreen.tickMini(mc);
             Alarm.tick(data);
             Extras.tick(mc);
             Hugo.tick(data);
             PhoneScreen.tickPhoto(mc);
-            while (open.consumeClick()) if (!PhoneScreen.snap() && NoRiskModule.enabled(data)) mc.gui.setScreen(AppScreen.pull(data, true, ""));
+            while (open.consumeClick()) if (!PhoneScreen.snap() && NoRiskModule.enabled(data)) Phone.open(mc, data);
             while (rotate.consumeClick()) {
                 if (!PhoneScreen.rotateCurrent())
                     data.set("phone.orientation", data.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");

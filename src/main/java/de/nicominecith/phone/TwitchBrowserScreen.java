@@ -25,7 +25,11 @@ final class TwitchBrowserScreen extends Screen {
     private final String url;
     private volatile MCEFBrowser browser;
     private volatile String status = "Seite wird geladen ...";
-    private boolean closed;
+    private boolean closed, typing, moving;
+    private boolean visible;
+    private double dragX, dragY;
+    /** Die eine offene Webseite; läuft weiter, wenn das Handy weggesteckt ist. */
+    private static TwitchBrowserScreen current;
     private boolean initializing;
     private int phoneX, phoneY, phoneW = 160, phoneH = 260;
     private int viewX, viewY, viewW, viewH;
@@ -42,6 +46,8 @@ final class TwitchBrowserScreen extends Screen {
         this.parent = parent;
         this.store = store;
         this.url = url;
+        if (current != null) current.dispose();
+        current = this;
     }
 
     private void updateBounds() {
@@ -49,8 +55,8 @@ final class TwitchBrowserScreen extends Screen {
         boolean wide = store.get("phone.orientation").equals("landscape");
         phoneW = wide ? 260 : 168;
         phoneH = wide ? 168 : Math.min(260, height - 8);
-        phoneX = (width - phoneW) / 2;
-        phoneY = (height - phoneH) / 2;
+        phoneX = Controls.place(width, phoneW, Controls.offset(store, "phone.dx"));
+        phoneY = Controls.place(height, phoneH, Controls.offset(store, "phone.dy"));
         viewX = phoneX + 4;
         viewY = phoneY + 15;
         viewW = phoneW - 8;
@@ -65,6 +71,7 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     protected void init() {
+        visible = true;
         updateBounds();
         MCEFBrowser current = browser;
         if (current != null) { current.resize(px(viewW), px(viewH)); return; }
@@ -112,17 +119,12 @@ final class TwitchBrowserScreen extends Screen {
         graphics.text(font, Skin.time(store), phoneX + 10, phoneY + 6, 0xFFFFFFFF);
         graphics.text(font, "⟳", phoneX + phoneW - 20, phoneY + phoneH - 12, 0xFFFFFFFF);
         graphics.text(font, "Extern", phoneX + 8, phoneY + phoneH - 12, 0xFFFFFFFF);
+        graphics.text(font, typing ? "Tippen" : "Laufen", phoneX + 50, phoneY + phoneH - 12, typing ? 0xFFFFD60A : 0xFF7CE38B);
+        graphics.text(font, "Zurück", phoneX + 96, phoneY + phoneH - 12, 0xFFFFFFFF);
         graphics.text(font, "Web", phoneX + phoneW - 30, phoneY + 6, 0xFFDDDDDD);
 
         if (textureView != null) {
-            graphics.guiRenderState.addGuiElement(new BlitRenderState(
-                GuiPipeline.TEXTURED,
-                TextureSetup.singleTexture(textureView,
-                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
-                new Matrix3x2f(graphics.pose()),
-                viewX, viewY, viewX + viewW, viewY + viewH,
-                0.0F, 1.0F, 0.0F, 1.0F,
-                0xFFFFFFFF, graphics.scissorStack.peek()));
+            blit(graphics, textureView, viewX, viewY, viewX + viewW, viewY + viewH);
         } else {
             graphics.fill(viewX, viewY, viewX + viewW, viewY + viewH, 0xFF111116);
             String message = status.isBlank() ? "Seite wird geladen ..." : status;
@@ -141,8 +143,51 @@ final class TwitchBrowserScreen extends Screen {
         graphics.fill(phoneX + phoneW / 2 - 25, phoneY + phoneH - 6, phoneX + phoneW / 2 + 25, phoneY + phoneH - 3, 0xFFAAAAAA);
     }
 
+    private static void blit(GuiGraphicsExtractor graphics, GpuTextureView view, int x0, int y0, int x1, int y1) {
+        graphics.guiRenderState.addGuiElement(new BlitRenderState(
+            GuiPipeline.TEXTURED,
+            TextureSetup.singleTexture(view, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
+            new Matrix3x2f(graphics.pose()),
+            x0, y0, x1, y1,
+            0.0F, 1.0F, 0.0F, 1.0F,
+            0xFFFFFFFF, graphics.scissorStack.peek()));
+    }
+
+    /** Mini-Video in einer Bildschirmecke, während man normal spielt. */
+    static void renderMini(GuiGraphicsExtractor graphics) {
+        TwitchBrowserScreen web = current;
+        if (web == null || web.visible || web.store.get("pip").equals("false")) return;
+        MCEFBrowser b = web.browser;
+        GpuTextureView view = b == null ? null : b.getTextureView();
+        if (view == null || web.viewW <= 0) return;
+        int w = new int[]{100, 140, 200}[SettingsScreen.pick(web.store, "pip.size", 3)];
+        int h = w * web.viewH / web.viewW;
+        int corner = SettingsScreen.pick(web.store, "pip.corner", 4);
+        var window = Minecraft.getInstance().getWindow();
+        int x = corner == 0 || corner == 2 ? window.getGuiScaledWidth() - w - 6 : 6;
+        int y = corner < 2 ? 6 : window.getGuiScaledHeight() - h - 50;
+        graphics.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xFF050507);
+        blit(graphics, view, x, y, x + w, y + h);
+    }
+
+    /** Außerhalb einer Welt soll nichts unsichtbar weiterspielen. */
+    static void tickMini(Minecraft mc) {
+        if (current != null && !current.visible && mc.player == null) {
+            current.dispose();
+            Phone.remember(null);
+        }
+    }
+
+    private void dispose() {
+        closed = true;
+        MCEFBrowser b = browser;
+        browser = null;
+        if (b != null) b.close();
+        if (current == this) current = null;
+    }
+
     /** GUI-Einheiten in echte Bildschirmpixel, sonst ist der Stream unscharf. */
-    private int px(double gui) { return (int) (gui * Math.min(3, Minecraft.getInstance().getWindow().getGuiScale())); }
+    private int px(double gui) { return (int) (gui * Math.min(Phone.lowGraphics(store) ? 1 : 3, Minecraft.getInstance().getWindow().getGuiScale())); }
 
     private boolean insideDisplay(double mx, double my) {
         return mx >= viewX && mx < viewX + viewW && my >= viewY && my < viewY + viewH;
@@ -154,14 +199,27 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        boolean onPhone = event.x() >= phoneX - 4 && event.x() < phoneX + phoneW + 4
+            && event.y() >= phoneY - 5 && event.y() < phoneY + phoneH + 5;
+        // oberer Rand oder Rechtsklick: Handy verschieben
+        if (onPhone && (event.y() < phoneY + 15 || event.button() == 1)) {
+            moving = true;
+            dragX = event.x() - phoneX;
+            dragY = event.y() - phoneY;
+            return true;
+        }
         if (event.y() >= phoneY + phoneH - 14 && event.x() >= phoneX && event.x() < phoneX + phoneW) {
             if (event.x() >= phoneX + phoneW - 40) {
                 store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
                 updateBounds();
                 if (browser != null) browser.resize(px(viewW), px(viewH));
-            } else if (event.x() < phoneX + 45) Blaze3D.openUri(java.net.URI.create(url.startsWith("data:")
+            } else if (event.x() >= phoneX + 92 && event.x() < phoneX + 134) {
+                Screen back = parent;
+                dispose();
+                minecraft.gui.setScreen(back);
+            } else if (event.x() >= phoneX + 45 && event.x() < phoneX + 92) typing = !typing;
+            else if (event.x() < phoneX + 45) Blaze3D.openUri(java.net.URI.create(url.startsWith("data:")
                 ? "https://www.twitch.tv/" + url.replaceAll(".*live_user_([a-z0-9_]+)-.*", "$1") : url));
-            else onClose();
             return true;
         }
         MCEFBrowser current = browser;
@@ -171,8 +229,18 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (moving) { moving = false; return true; }
         MCEFBrowser current = browser;
         if (current != null && insideDisplay(event.x(), event.y())) current.onMouseReleased(localEvent(event));
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!moving) return super.mouseDragged(event, dx, dy);
+        store.set("phone.dx", String.valueOf((int) (event.x() - dragX) - (width - phoneW) / 2));
+        store.set("phone.dy", String.valueOf((int) (event.y() - dragY) - (height - phoneH) / 2));
+        updateBounds();
         return true;
     }
 
@@ -192,22 +260,29 @@ final class TwitchBrowserScreen extends Screen {
         super.mouseMoved(mouseX, mouseY);
     }
 
+    /** ESC steckt nur das Handy weg, die Seite bleibt offen. */
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        minecraft.gui.setScreen(null);
     }
 
     @Override
     public void removed() {
-        closed = true;
-        MCEFBrowser current = browser;
-        browser = null;
-        if (current != null) current.close();
+        visible = false;
+        Phone.remember(this);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (super.keyPressed(event)) return true;
+        if (!typing) {
+            if (Controls.move(event, true)) return true;
+            if (Controls.rotate.matches(event)) {
+                store.set("phone.orientation", store.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");
+                init();
+                return true;
+            }
+        }
         MCEFBrowser current = browser;
         if (current != null) current.onKeyPressed(event);
         return true;
@@ -215,6 +290,7 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     public boolean keyReleased(KeyEvent event) {
+        if (Controls.move(event, false) && !typing) return true;
         MCEFBrowser current = browser;
         if (current != null) current.onKeyReleased(event);
         return true;
@@ -222,6 +298,7 @@ final class TwitchBrowserScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (!typing) return true;
         MCEFBrowser current = browser;
         if (current != null) current.onCharTyped(event);
         return true;
