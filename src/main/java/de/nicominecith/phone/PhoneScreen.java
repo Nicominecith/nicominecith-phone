@@ -61,6 +61,7 @@ class PhoneScreen extends Screen {
     @Override
     protected void init() {
         activePhone = this;
+        chat = TwitchSession.chat();
         taps.clear();
         boolean wide = store.get("phone.orientation").equals("landscape");
         W = wide ? 260 : 160;
@@ -85,8 +86,13 @@ class PhoneScreen extends Screen {
                     14, landscape ? 111 : 190, landscape ? 232 : 132);
                 if (chat != null) store.set("twitch.draft", "");
                 authButtonLogin = !TwitchOAuth.loggedIn(store);
-                if (chat == null) button(authButtonLogin ? "Mit Twitch anmelden" : "Chat verbinden", 14,
-                    landscape ? 136 : 212, landscape ? 112 : 132, this::connect);
+                Runnable account = authButtonLogin ? () -> TwitchOAuth.login(store)
+                    : () -> minecraft.gui.setScreen(new FollowsScreen(store, this));
+                String accountLabel = authButtonLogin ? "Anmelden" : "Follows";
+                if (chat == null) {
+                    button("Chat verbinden", 14, landscape ? 136 : 212, landscape ? 112 : 132, this::connect);
+                    button(accountLabel, landscape ? 134 : 14, landscape ? 136 : 106, landscape ? 112 : 132, account);
+                }
                 else {
                     button("Senden", 14, landscape ? 136 : 212, landscape ? 48 : 40,
                         () -> { chat.send(input.getValue()); Sounds.send(store); input.setValue(""); store.set("twitch.draft", ""); });
@@ -97,13 +103,16 @@ class PhoneScreen extends Screen {
                 if (landscape) {
                     button("Entdecken", 14, 25, 68, () -> open(Page.TWITCH_DISCOVER));
                     button("Profil", 88, 25, 48, () -> loadProfile(store.get("twitch.channel")));
-                    button("Emotes", 142, 25, 52, this::openEmotes);
+                    button("Follows", 142, 25, 52, () -> minecraft.gui.setScreen(new FollowsScreen(store, this)));
                     button("▶ Live", 200, 25, 48, this::watchTyped);
                     if (chat == null) button("▶ Stream ansehen", 60, 82, 140, this::watchTyped);
                 } else if (chat == null) {
                     button("▶ Stream ansehen", 14, 130, 132, this::watchTyped);
                     button("Wer ist live?", 14, 154, 132, () -> open(Page.TWITCH_DISCOVER));
-                } else button("▶ Stream ansehen", 14, 20, 132, () -> openTwitchSite(""));
+                } else {
+                    button("▶ Stream", 14, 20, 64, () -> openTwitchSite(""));
+                    button("Follows", 82, 20, 64, () -> minecraft.gui.setScreen(new FollowsScreen(store, this)));
+                }
             }
             case TWITCH_MEDIA -> {
                 boolean landscape = W > H;
@@ -265,9 +274,10 @@ class PhoneScreen extends Screen {
 
     private void drawTaps(GuiGraphicsExtractor g) {
         for (Tap t : taps) {
-            int color = 0xFF2D6CDF;
-            g.fill(t.x() + 1, t.y(), t.x() + t.w() - 1, t.y() + 18, color);
-            g.fill(t.x(), t.y() + 1, t.x() + t.w(), t.y() + 17, color);
+            PanelScreen.card(g, t.x(), t.y() + 1, t.w(), 18, 0x66000000);
+            PanelScreen.card(g, t.x(), t.y(), t.w(), 18, 0xFF3B6FE0);
+            g.fill(t.x() + 2, t.y() + 1, t.x() + t.w() - 2, t.y() + 2, 0x55FFFFFF);
+            g.fill(t.x() + 2, t.y() + 16, t.x() + t.w() - 2, t.y() + 17, 0x33000000);
             g.centeredText(font, font.plainSubstrByWidth(t.label(), t.w() - 4), t.x() + t.w() / 2, t.y() + 5, 0xFFFFFFFF);
         }
     }
@@ -286,6 +296,7 @@ class PhoneScreen extends Screen {
 
     private void open(Page next) {
         if (next == Page.HOME) { minecraft.gui.setScreen(new AppScreen(store)); return; }
+        if (next == Page.MESSAGES) { minecraft.gui.setScreen(new MessagesScreen(store, this)); return; }
         page = next;
         input = null;
         target = null;
@@ -317,24 +328,10 @@ class PhoneScreen extends Screen {
 
     private void connect() {
         String channel = input.getValue().trim().toLowerCase(Locale.ROOT).replace("#", "");
-        if (!channel.matches("[a-z0-9_]{1,25}")) { result = "Ungültiger Kanalname"; return; }
+        if (!channel.matches("[a-z0-9_]{1,25}")) { result = "Ungültiger Kanalname"; Sounds.error(store); return; }
         store.set("twitch.channel", channel);
-        if (!TwitchOAuth.loggedIn(store)) {
-            TwitchOAuth.login(store);
-            result = "Browseranmeldung gestartet";
-            return;
-        }
-        if (TwitchOAuth.working()) return;
-        TwitchOAuth.withValidToken(store, (login, token) -> minecraft.execute(() -> {
-            if (token.isBlank()) { result = TwitchOAuth.status(); return; }
-            TwitchChat next = new TwitchChat();
-            if (!next.connect(channel, login, token)) { result = "Chat konnte nicht verbunden werden"; return; }
-            chat = next;
-            TwitchSession.setChat(next);
-            TwitchEmotes.load(channel, token);
-            input = null;
-            rebuildWidgets();
-        }));
+        input = null;
+        TwitchSession.connect(store, channel);
     }
 
     private void searchChannels() {
@@ -381,23 +378,7 @@ class PhoneScreen extends Screen {
             : "https://m.twitch.tv/" + channel + suffix));
     }
 
-    /** Verbindet den Chat auch ohne Anmeldung (dann nur mitlesen). */
-    private void startChat(String channel) {
-        if (chat != null) return;
-        if (!TwitchOAuth.loggedIn(store)) { useChat(channel, "", ""); return; }
-        TwitchOAuth.withValidToken(store, (login, token) -> minecraft.execute(() -> useChat(channel, login, token)));
-    }
-
-    private void useChat(String channel, String login, String token) {
-        if (chat != null) return;
-        TwitchChat next = new TwitchChat();
-        if (!next.connect(channel, login, token)) return;
-        chat = next;
-        TwitchSession.setChat(next);
-        if (!token.isBlank()) TwitchEmotes.load(channel, token);
-        input = null;
-        rebuildWidgets();
-    }
+    private void startChat(String channel) { TwitchSession.connect(store, channel); }
 
     private void runOnClient(Runnable action) {
         if (minecraft != null) minecraft.execute(action);
@@ -405,7 +386,8 @@ class PhoneScreen extends Screen {
 
     @Override
     public void tick() {
-        if (page == Page.TWITCH && chat == null && authButtonLogin == TwitchOAuth.loggedIn(store)) {
+        if (page == Page.TWITCH && chat != TwitchSession.chat()) rebuildWidgets();
+        if (page == Page.TWITCH && authButtonLogin == TwitchOAuth.loggedIn(store)) {
             authButtonLogin = !TwitchOAuth.loggedIn(store);
             rebuildWidgets();
         }
@@ -673,6 +655,8 @@ class PhoneScreen extends Screen {
             g.fill(x + 4, y + 15, x + W - 4, y + H - 12, 0xFF0E0E10);
         else Wallpaper.draw(ui, store, 4, 6, W - 8, H - 12);
         g.fill(x + W / 2 - 20, y + 6, x + W / 2 + 20, y + 13, 0xFF000000);
+        if (page != Page.LOCK && page != Page.HOME && page != Page.TWITCH && page != Page.PAINT)
+            PanelScreen.card(g, x + 8, y + 19, W - 16, 17, 0xCC2B2F45);
 
         LocalDateTime now = LocalDateTime.now();
         g.text(font, Skin.time(store), x + 10, y + 8, 0xFFFFFFFF);
@@ -848,7 +832,6 @@ class PhoneScreen extends Screen {
         if (page == Page.PAINT) try { paint.write(paintWork(), 1); }
         catch (java.io.IOException e) { System.err.println("[nicophone] " + e); }
         if (activePhone == this) activePhone = null;
-        if (chat != null) TwitchSession.setChat(chat);
     }
 
     @Override

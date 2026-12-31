@@ -49,7 +49,7 @@ final class TwitchOAuth {
         status = "Twitch-Anmeldung wird vorbereitet ...";
         Thread thread = new Thread(() -> {
             try {
-                String scopes = "chat:read chat:edit";
+                String scopes = "chat:read chat:edit user:read:follows moderator:read:followers";
                 String device = post(DEVICE_URL, form("client_id", CLIENT_ID, "scopes", scopes));
                 String code = value(device, "device_code");
                 String userCode = value(device, "user_code");

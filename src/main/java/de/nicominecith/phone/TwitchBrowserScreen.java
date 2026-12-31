@@ -46,26 +46,6 @@ final class TwitchBrowserScreen extends Screen {
         return url.startsWith("data:") && m.find() ? m.group(1) : "";
     }
 
-    /** Verbindet den Chat passend zum geöffneten Stream. */
-    private static void connectChat(Store store, String channel) {
-        var old = TwitchSession.chat();
-        if (channel.isEmpty() || old != null && old.channel().equals(channel)) return;
-        if (TwitchOAuth.loggedIn(store) && !TwitchOAuth.working())
-            TwitchOAuth.withValidToken(store, (user, token) ->
-                Minecraft.getInstance().execute(() -> startChat(channel, user, token)));
-        else startChat(channel, "", "");
-    }
-
-    private static void startChat(String channel, String user, String token) {
-        if (current == null || !channelOf(current.url).equals(channel)) return;
-        var old = TwitchSession.chat();
-        if (old != null && old.channel().equals(channel)) return;
-        TwitchChat next = new TwitchChat();
-        next.connect(channel, user, token);
-        TwitchSession.setChat(next);
-        if (!token.isBlank()) TwitchEmotes.load(channel, token);
-    }
-
     TwitchBrowserScreen(Screen parent, Store store, String url) {
         super(Component.literal("Twitch"));
         this.parent = parent;
@@ -73,7 +53,7 @@ final class TwitchBrowserScreen extends Screen {
         this.url = url;
         if (current != null) current.dispose();
         current = this;
-        connectChat(store, channelOf(url));
+        TwitchSession.connect(store, channelOf(url));
     }
 
     private void updateBounds() {

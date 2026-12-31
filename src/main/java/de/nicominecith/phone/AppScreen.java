@@ -66,6 +66,7 @@ class AppScreen extends Screen implements Ui {
     }
 
     @Override public void onClose() {
+        if (closingAt == 0) Sounds.close(store);
         if (!Phone.animations(store)) super.onClose();
         else if (closingAt == 0) closingAt = System.currentTimeMillis();
     }
@@ -92,7 +93,10 @@ class AppScreen extends Screen implements Ui {
         g.centeredText(font, s, x + cx, y + ty, color);
     }
     @Override public void button(String label, int bx, int by, int w, int h, int color, Runnable action) {
+        round(bx, by + 1, w, h, 0x66000000);
         round(bx, by, w, h, color);
+        rect(bx + 2, by + 1, w - 4, 1, 0x50FFFFFF);
+        rect(bx + 2, by + h - 2, w - 4, 1, 0x30000000);
         text(font.plainSubstrByWidth(label, w - 2), bx + w / 2, by + (h - 8) / 2, 0xFFFFFFFF);
         zones.add(new Zone(bx, by, w, h, action, "", inner));
     }
@@ -117,7 +121,7 @@ class AppScreen extends Screen implements Ui {
             case "Shoppingliste" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.SHOPPING));
             case "Twitch" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.TWITCH));
             case "Notizen" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.NOTES));
-            case "Nachrichten" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.MESSAGES));
+            case "Nachrichten" -> minecraft.gui.setScreen(new MessagesScreen(store, this));
             case "Wallpaper" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.WALLPAPER));
             case "Paint" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.PAINT));
             case "Kamera" -> minecraft.gui.setScreen(new PhoneScreen(PhoneScreen.Page.CAMERA));
@@ -446,7 +450,17 @@ class AppScreen extends Screen implements Ui {
 
     private void app() {
         int width0 = nativeWide() ? 248 : 152;
-        rect(0, 0, width0, 15, 0xFF22222C);
+        int accent = switch (app) {
+            case "Store" -> 0xFF2E9E5B;
+            case "Musik" -> 0xFFC2367A;
+            case "Maps", "Wetter", "Kompass" -> 0xFF1A73E8;
+            case "Banking" -> 0xFFB8860B;
+            case "Uhr", "Wecker", "Kalender" -> 0xFFC2562E;
+            default -> 0xFF5B4BC4;
+        };
+        round(2, 17, width0 - 4, (nativeWide() ? 150 : 220) - 19, 0x99101018);
+        rect(0, 0, width0, 15, accent);
+        rect(0, 15, width0, 1, 0x60FFFFFF);
         text(app.equals("Store") ? "Playcraft Store" : app, width0 / 2, 4, 0xFFFFFFFF);
         button("<", 2, 1, 14, 13, 0xFF3A3A40, () -> { Sounds.back(store); app = ""; scroll = 0; confirmReset = false; });
         var p = minecraft.player;

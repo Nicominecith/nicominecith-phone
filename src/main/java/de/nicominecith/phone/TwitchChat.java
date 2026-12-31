@@ -18,6 +18,24 @@ final class TwitchChat implements WebSocket.Listener {
     private volatile int attempt;
 
     String channel() { return channel; }
+    private volatile boolean failed;
+    private int retries;
+    boolean failed() { return failed || closed; }
+
+    /** Ohne Antwort bis zu dreimal neu versuchen, anonym. */
+    private void watch() {
+        int mine = attempt;
+        java.util.concurrent.CompletableFuture.delayedExecutor(10, java.util.concurrent.TimeUnit.SECONDS).execute(() -> {
+            if (closed || joined || mine != attempt) return;
+            if (++retries > 3) { failed = true; add("Keine Verbindung. Kanalname und Internet prüfen."); return; }
+            add("Keine Antwort, Versuch " + retries + " ...");
+            if (socket != null) socket.abort();
+            socket = null;
+            user = "";
+            buffer.setLength(0);
+            open(false, "justinfan" + (10000 + new Random().nextInt(80000)), "");
+        });
+    }
     synchronized List<String> lines() { return List.copyOf(lines); }
     synchronized int colorForLine(String line) {
         int colon = line.indexOf(':');
@@ -39,20 +57,16 @@ final class TwitchChat implements WebSocket.Listener {
         String nick = auth ? user : "justinfan" + (10000 + new Random().nextInt(80000));
         add("Verbinde mit #" + channel + " ...");
         open(auth, nick, token);
-        int mine = attempt;
-        java.util.concurrent.CompletableFuture.delayedExecutor(10, java.util.concurrent.TimeUnit.SECONDS).execute(() -> {
-            if (!closed && !joined && mine == attempt)
-                add("Keine Antwort. Stimmt der Kanalname " + channel + "?");
-        });
         return true;
     }
 
     private void open(boolean auth, String nick, String token) {
         attempt++;
+        watch();
         HttpClient.newHttpClient().newWebSocketBuilder()
             .buildAsync(URI.create("wss://irc-ws.chat.twitch.tv:443"), this)
             .whenComplete((ws, error) -> {
-                if (error != null) { add("Verbindung fehlgeschlagen: " + error.getMessage()); return; }
+                if (error != null) { add("Fehler: " + error); System.err.println("[nicophone] Twitch-Chat: " + error); return; }
                 if (closed) { ws.abort(); return; }
                 String pass = auth ? "PASS oauth:" + token.trim().replace("oauth:", "") + "\r\n" : "";
                 ws.sendText("CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership\r\n" + pass

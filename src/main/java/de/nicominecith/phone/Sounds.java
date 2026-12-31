@@ -18,6 +18,13 @@ final class Sounds {
     static void installed(Store s) { play(s, SoundEvents.PLAYER_LEVELUP, 1.6F, 0.5F); }
     static void send(Store s) { play(s, SoundEvents.BOOK_PAGE_TURN, 1.3F, 0.7F); }
 
+    static void message(Store s) { play(s, SoundEvents.NOTE_BLOCK_BELL, 1.4F, 0.9F); }
+    static void error(Store s) { play(s, SoundEvents.NOTE_BLOCK_BASS, 0.7F, 0.7F); }
+    static void delete(Store s) { play(s, SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.9F, 0.8F); }
+    static void toggle(Store s, boolean on) { play(s, SoundEvents.NOTE_BLOCK_HAT, on ? 1.6F : 1.0F, 0.6F); }
+    static void close(Store s) { play(s, SoundEvents.NOTE_BLOCK_PLING, 0.6F, 0.35F); }
+    static void live(Store s) { play(s, SoundEvents.NOTE_BLOCK_CHIME, 1.3F, 0.7F); }
+
     private static void play(Store s, Object sound, float pitch, float volume) {
         if (s.get("sounds").equals("false")) return;
         // Je nach Version ist ein Ton direkt ein SoundEvent oder ein Holder

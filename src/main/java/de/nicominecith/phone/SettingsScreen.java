@@ -174,7 +174,7 @@ final class SettingsScreen extends Screen {
         Row r = rows.get(i);
         Sounds.tap(store);
         switch (r.kind()) {
-            case CHECK -> store.set(r.key(), String.valueOf(!on(r)));
+            case CHECK -> { boolean next = !on(r); store.set(r.key(), String.valueOf(next)); Sounds.toggle(store, next); }
             case CHOICE -> turn(r, mx < controlX() + CONTROL / 2 ? -1 : 1);
             case SLIDER -> { sliding = true; slide(mx); }
             case KEY -> waiting = r.mapping();

@@ -26,11 +26,12 @@ public class PhoneMod implements ClientModInitializer {
         HugoTools.register(data);
         // Nur Servermeldungen, damit niemand per Chat eine Zahlung vortäuschen kann
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (!overlay) Hugo.onMessage(data, message.getString());
+            if (!overlay) { Hugo.onMessage(data, message.getString()); Chats.receive(data, message.getString()); }
         });
         ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, chatType, time) -> {
             if (sender == null || message == null) return;
             PhoneNotifications.add(sender.name(), message.getString());
+            Chats.receive(data, message.getString());
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (player != null && !sender.name().equals(player.getGameProfile().name())) Sounds.notify(data);
         });

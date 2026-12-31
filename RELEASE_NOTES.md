@@ -1,1 +1,1 @@
-Für Minecraft 1.21.10, 1.21.11, 26.1.x, 26.2, 26.3 und 26.4. Neue Einstellungsseite, verschiebbares Video-Overlay mit Chat, Twitch-Abmelden, Chat verbindet beim Stream automatisch, Karte nur auf zedix.de.
+Twitch-Chat repariert, Follows und Follower, neue Nachrichten-App, neues Design und neue Sounds. Für Follows einmal neu bei Twitch anmelden.

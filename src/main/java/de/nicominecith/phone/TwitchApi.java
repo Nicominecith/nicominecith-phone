@@ -62,8 +62,13 @@ final class TwitchApi {
         });
     }
 
+    private static CompletableFuture<String> self(String token) {
+        return request("users", token).thenApply(root -> str(root.getAsJsonArray("data").get(0).getAsJsonObject(), "id"));
+    }
+
+    /** Live-Kanäle, denen der angemeldete Nutzer folgt. */
     static CompletableFuture<List<Channel>> liveStreams(String token) {
-        return request("streams?first=10", token).thenApply(root -> {
+        return self(token).thenCompose(id -> request("streams/followed?first=100&user_id=" + id, token)).thenApply(root -> {
             List<Channel> result = new ArrayList<>();
             for (JsonElement element : root.getAsJsonArray("data")) {
                 JsonObject stream = element.getAsJsonObject();
@@ -74,6 +79,22 @@ final class TwitchApi {
             }
             return List.copyOf(result);
         });
+    }
+
+    static CompletableFuture<List<Channel>> followers(String token) {
+        return self(token).thenCompose(id -> request("channels/followers?first=100&broadcaster_id=" + id, token)).thenApply(root -> {
+            List<Channel> result = new ArrayList<>();
+            for (JsonElement element : root.getAsJsonArray("data")) {
+                JsonObject o = element.getAsJsonObject();
+                result.add(new Channel(str(o, "user_id"), str(o, "user_login"), str(o, "user_name"), "", "", "", "", 0, false));
+            }
+            return List.copyOf(result);
+        });
+    }
+
+    static String explain(Throwable error) {
+        String text = String.valueOf(error.getMessage());
+        return text.contains("401") ? "Neue Rechte nötig:\nbitte neu anmelden" : "Laden fehlgeschlagen";
     }
 
     private static CompletableFuture<JsonObject> request(String path, String token) {
