@@ -31,12 +31,16 @@ public class PhoneMod implements ClientModInitializer {
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (player != null && !sender.name().equals(player.getGameProfile().name())) Sounds.notify(data);
         });
+        // Erst im ersten Tick anmelden, dann ist der NoRisk Client fertig geladen
+        boolean[] noRiskDone = {false};
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (!noRiskDone[0]) { noRiskDone[0] = true; NoRiskModule.register(data); }
+            if (NoRiskModule.consumeOpenRequest()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             Alarm.tick(data);
             Extras.tick(mc);
             Hugo.tick(data);
             PhoneScreen.tickPhoto(mc);
-            while (open.consumeClick()) if (!PhoneScreen.snap()) mc.gui.setScreen(AppScreen.pull(data, true, ""));
+            while (open.consumeClick()) if (!PhoneScreen.snap() && NoRiskModule.enabled(data)) mc.gui.setScreen(AppScreen.pull(data, true, ""));
             while (rotate.consumeClick()) {
                 if (!PhoneScreen.rotateCurrent())
                     data.set("phone.orientation", data.get("phone.orientation").equals("landscape") ? "portrait" : "landscape");

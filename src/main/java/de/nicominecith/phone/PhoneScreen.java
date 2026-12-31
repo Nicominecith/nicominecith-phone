@@ -46,16 +46,13 @@ class PhoneScreen extends Screen {
     private TwitchApi.Channel viewedChannel;
     private String twitchNotice = "";
     private static volatile PhoneScreen activePhone;
-    private static final int PAINT_COLS = 30, PAINT_ROWS = 20;
-    private final int[] paintPixels = new int[PAINT_COLS * PAINT_ROWS];
-    private final int[] paintColors = {0xFF202024, 0xFFFFFFFF, 0xFFE44848, 0xFF39A96B, 0xFF4387E8, 0xFFF2C14E};
-    private int paintColor = 0xFF202024;
-    private boolean painting;
+    private final PaintCanvas paint = new PaintCanvas();
+    private boolean painting, paintSaved;
 
     PhoneScreen(Page page) {
         super(Component.literal("Nicominecith Phone"));
         this.page = page;
-        Arrays.fill(paintPixels, 0xFFFFFFFF);
+        if (page == Page.PAINT) paint.load(paintWork());
         if (page == Page.TWITCH) this.chat = TwitchSession.chat();
     }
 
@@ -207,12 +204,7 @@ class PhoneScreen extends Screen {
                 input.setMaxLength(180);
                 button("Senden", 30, wide ? 130 : 212, 100, this::sendLocalText);
             }
-            case PAINT -> {
-                button("Leeren", wide ? 72 : 14, wide ? 140 : 178, wide ? 64 : 58,
-                    () -> Arrays.fill(paintPixels, 0xFFFFFFFF));
-                button("Speichern", wide ? 142 : 78, wide ? 140 : 178, wide ? 100 : 68,
-                    this::savePaint);
-            }
+            case PAINT -> paintButtons(wide);
             case CAMERA -> {
                 button("Foto aufnehmen", 14, wide ? 130 : 190, wide ? 150 : 132, this::capturePhoto);
                 button("Screenshots", wide ? 172 : 14, wide ? 130 : 212, wide ? 74 : 132,
@@ -473,15 +465,38 @@ class PhoneScreen extends Screen {
         input.setValue("");
     }
 
+    private Path paintWork() { return store.dir.resolve("paint-work.png"); }
+
+    private void paintButtons(boolean wide) {
+        PaintCanvas.Tool[] tools = PaintCanvas.Tool.values();
+        String[] names = {"Stift", "Gummi", "Eimer"};
+        for (int i = 0; i < tools.length; i++) {
+            PaintCanvas.Tool tool = tools[i];
+            button(names[i], wide ? 160 : 8 + i * 49, wide ? 78 + i * 19 : 182, wide ? 92 : 46,
+                () -> paint.tool = tool);
+        }
+        int left = wide ? 160 : 8, top = wide ? 136 : 202, step = wide ? 23 : 37, w = wide ? 22 : 34;
+        button(paint.size + "px", left, top, w, () -> { paint.size = paint.size % 3 + 1; rebuildWidgets(); });
+        button("↶", left + step, top, w, () -> { paint.undo(); changed(); });
+        button("Neu", left + step * 2, top, w, () -> { paint.clear(); changed(); });
+        button(paintSaved ? "✔" : "Save", left + step * 3, top, w, this::savePaint);
+    }
+
+    private void changed() {
+        if (!paintSaved) return;
+        paintSaved = false;
+        rebuildWidgets();
+    }
+
+    /** Landet bei den Screenshots und damit auch in der Galerie. */
     private void savePaint() {
         try {
-            BufferedImage image = new BufferedImage(PAINT_COLS, PAINT_ROWS, BufferedImage.TYPE_INT_ARGB);
-            image.setRGB(0, 0, PAINT_COLS, PAINT_ROWS, paintPixels, 0, PAINT_COLS);
-            Path file = store.dir.resolve("paint.png");
-            ImageIO.write(image, "png", file.toFile());
-            result = "Gespeichert: config/nicophone/paint.png";
-        } catch (Exception e) {
-            result = "Bild konnte nicht gespeichert werden";
+            String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss")) + "_paint.png";
+            paint.write(FabricLoader.getInstance().getGameDir().resolve("screenshots").resolve(name), 8);
+            paintSaved = true;
+            rebuildWidgets();
+        } catch (java.io.IOException e) {
+            System.err.println("[nicophone] " + e);
         }
     }
 
@@ -505,15 +520,37 @@ class PhoneScreen extends Screen {
         minecraft.gui.setScreen(new PhoneScreen(Page.CAMERA));
     }
 
-    private int paintCellW() { return W > H ? 7 : 4; }
-    private int paintCellH() { return W > H ? 4 : 5; }
-    private int paintLeft() { return x + (W - PAINT_COLS * paintCellW()) / 2; }
-    private int paintTop() { return y + (W > H ? 36 : 42); }
-    private void paintAt(double mx, double my) {
-        int col = (int) ((mx - paintLeft()) / paintCellW());
-        int row = (int) ((my - paintTop()) / paintCellH());
-        if (col >= 0 && col < PAINT_COLS && row >= 0 && row < PAINT_ROWS)
-            paintPixels[row * PAINT_COLS + col] = paintColor;
+    private int paintLeft() { return x + 8; }
+    private int paintTop() { return y + 24; }
+    private int paintCol(double mx) { return (int) Math.floor((mx - paintLeft()) / PaintCanvas.CELL); }
+    private int paintRow(double my) { return (int) Math.floor((my - paintTop()) / PaintCanvas.CELL); }
+    private int swatchX(int i) { return x + (W > H ? 160 + i % 4 * 23 : 10 + i % 6 * 23); }
+    private int swatchY(int i) { return y + (W > H ? 24 + i / 4 * 17 : 148 + i / 6 * 16); }
+
+    private void drawPaint(GuiGraphicsExtractor g) {
+        int left = paintLeft(), top = paintTop(), cell = PaintCanvas.CELL;
+        g.fill(left - 2, top - 2, left + PaintCanvas.COLS * cell + 2, top + PaintCanvas.ROWS * cell + 2, 0xFF111116);
+        // gleichfarbige Nachbarfelder zusammen zeichnen, spart FPS
+        for (int row = 0; row < PaintCanvas.ROWS; row++)
+            for (int col = 0, start = 0; col < PaintCanvas.COLS; col++) {
+                int color = paint.pixels[row * PaintCanvas.COLS + start];
+                if (col + 1 < PaintCanvas.COLS && paint.pixels[row * PaintCanvas.COLS + col + 1] == color) continue;
+                g.fill(left + start * cell, top + row * cell, left + (col + 1) * cell, top + (row + 1) * cell, color);
+                start = col + 1;
+            }
+        for (int i = 0; i < PaintCanvas.COLORS.length; i++) {
+            int sx = swatchX(i), sy = swatchY(i);
+            g.fill(sx - 1, sy - 1, sx + 21, sy + 14, PaintCanvas.COLORS[i] == paint.color ? 0xFFFFFFFF : 0xFF55555C);
+            g.fill(sx + 1, sy + 1, sx + 19, sy + 12, PaintCanvas.COLORS[i]);
+        }
+    }
+
+    /** Weiße Linie unter dem gewählten Werkzeug. */
+    private void markTool(GuiGraphicsExtractor g) {
+        boolean wide = W > H;
+        int i = paint.tool.ordinal();
+        int left = x + (wide ? 160 : 8 + i * 49), top = y + (wide ? 78 + i * 19 : 182), w = wide ? 92 : 46;
+        g.fill(left + 3, top + 15, left + w - 3, top + 17, 0xFFFFFFFF);
     }
 
     void rotate() {
@@ -583,23 +620,18 @@ class PhoneScreen extends Screen {
                 return true;
             }
         if (page == Page.PAINT) {
-            if (super.mouseClicked(event, doubleClick)) return true;
-            int paletteTop = y + (W > H ? 118 : 154);
-            int paletteX = W > H ? x + 14 : x + 10;
-            int paletteStep = W > H ? 38 : 23;
-            int paletteWidth = W > H ? 32 : 20;
-            if (event.y() >= paletteTop && event.y() < paletteTop + 18) {
-                int index = (int) (event.x() - paletteX) / paletteStep;
-                int within = (int) (event.x() - paletteX) % paletteStep;
-                if (index >= 0 && index < paintColors.length && within < paletteWidth) {
-                    paintColor = paintColors[index];
+            for (int c = 0; c < PaintCanvas.COLORS.length; c++)
+                if (event.x() >= swatchX(c) && event.x() < swatchX(c) + 20
+                        && event.y() >= swatchY(c) && event.y() < swatchY(c) + 13) {
+                    paint.color = PaintCanvas.COLORS[c];
+                    if (paint.tool == PaintCanvas.Tool.ERASER) paint.tool = PaintCanvas.Tool.PEN;
                     return true;
                 }
-            }
-            if (event.x() >= paintLeft() && event.x() < paintLeft() + PAINT_COLS * paintCellW()
-                && event.y() >= paintTop() && event.y() < paintTop() + PAINT_ROWS * paintCellH()) {
+            int col = paintCol(event.x()), row = paintRow(event.y());
+            if (col >= 0 && col < PaintCanvas.COLS && row >= 0 && row < PaintCanvas.ROWS) {
                 painting = true;
-                paintAt(event.x(), event.y());
+                paint.press(col, row);
+                changed();
                 return true;
             }
         }
@@ -615,7 +647,7 @@ class PhoneScreen extends Screen {
             return true;
         }
         if (page == Page.PAINT && painting) {
-            paintAt(event.x(), event.y());
+            paint.drag(paintCol(event.x()), paintRow(event.y()));
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -700,21 +732,7 @@ class PhoneScreen extends Screen {
                     lineY += 22;
                 }
             }
-            case PAINT -> {
-                int cellW = paintCellW(), cellH = paintCellH();
-                int left = paintLeft(), top = paintTop();
-                g.fill(left - 2, top - 2, left + PAINT_COLS * cellW + 2, top + PAINT_ROWS * cellH + 2, 0xFF111116);
-                for (int row = 0; row < PAINT_ROWS; row++) for (int col = 0; col < PAINT_COLS; col++)
-                    g.fill(left + col * cellW, top + row * cellH, left + (col + 1) * cellW, top + (row + 1) * cellH,
-                        paintPixels[row * PAINT_COLS + col]);
-                for (int i = 0; i < paintColors.length; i++) {
-                    int bx = x + (W > H ? 14 + i * 38 : 10 + i * 23);
-                    int bw = W > H ? 32 : 20;
-                    int by = y + (W > H ? 118 : 154);
-                    g.fill(bx - 2, by - 2, bx + bw + 2, by + 18, paintColors[i] == paintColor ? 0xFFFFFFFF : 0xFF77777F);
-                    g.fill(bx, by, bx + bw, by + 16, paintColors[i]);
-                }
-            }
+            case PAINT -> drawPaint(g);
             case CAMERA -> {
                 g.centeredText(font, "Kamera", x + W / 2, y + 24, 0xFFFFFFFF);
                 int top = y + (W > H ? 38 : 42), bottom = y + (W > H ? 116 : 176);
@@ -741,6 +759,7 @@ class PhoneScreen extends Screen {
             }
         }
         drawTaps(g);
+        if (page == Page.PAINT) markTool(g);
         super.extractRenderState(g);
     }
 
@@ -824,6 +843,9 @@ class PhoneScreen extends Screen {
 
     @Override
     public void removed() {
+        // Bild bleibt erhalten, wenn das Handy geschlossen wird
+        if (page == Page.PAINT) try { paint.write(paintWork(), 1); }
+        catch (java.io.IOException e) { System.err.println("[nicophone] " + e); }
         if (activePhone == this) activePhone = null;
         if (chat != null) TwitchSession.setChat(chat);
     }
