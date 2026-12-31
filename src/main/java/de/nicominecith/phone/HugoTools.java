@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** Preise, Pay-Schutz, Chatfilter und Sitzungsinfos für Hugo SMP. */
+/** Preise, Pay-Schutz, Chatfilter und Sitzungsinfos für SMP-Server. */
 final class HugoTools {
     private static final Pattern PRICE = Pattern.compile("(?i)(?:preis|price)\\D{0,12}?(\\d[\\d.,]*[kmb]?)");
     private static final String[][] FILTERS = {

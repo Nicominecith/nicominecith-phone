@@ -89,7 +89,7 @@ class AppScreen extends Screen implements Ui {
     private void openApp(String name) {
         infoApp = "";
         if (name.equals("SMP") && !Hugo.onServer()) {
-            notice = "Nur auf Hugo SMP";
+            notice = "Nur auf Servern";
             noticeUntil = System.currentTimeMillis() + 3000;
             return;
         }

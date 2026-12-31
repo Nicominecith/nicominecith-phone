@@ -1,3 +1,3 @@
-# Nicos Phone 1.20.1
+# Nicos Phone 1.21.0
 
-- Eigenes Logo für die SMP-App.
+- SMP-App geht auf jedem Mehrspieler-Server.

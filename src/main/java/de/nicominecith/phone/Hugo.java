@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.regex.*;
 import net.minecraft.client.Minecraft;
 
-/** Hugo-SMP-App: liest nur Zahlungsmeldungen, sendet und bezahlt nie selbst. */
+/** SMP-App: liest nur Zahlungsmeldungen, sendet und bezahlt nie selbst. */
 final class Hugo {
     private static final String NAME = "(?<name>[A-Za-z0-9_.]{3,17})", SUM = "[$€]?(?<sum>\\d[\\d.,]*[kKmMbB]?)[$€]?";
     private static final String PRE = "^(?:\\[[^\\]]*\\]\\s*)?";
@@ -19,12 +19,9 @@ final class Hugo {
     private static int page, unit;
     private static double total;
 
+    /** Auf jedem Mehrspieler-Server, nicht in Einzelspielerwelten. */
     static boolean onServer() {
-        var server = Minecraft.getInstance().getCurrentServer();
-        if (server == null) return false;
-        String host = server.ip.toLowerCase(Locale.ROOT).trim().replaceFirst(":\\d+$", "").replaceFirst("\\.$", "");
-        for (String d : new String[]{"hugosmp.net", "hugo-smp.net"}) if (host.equals(d) || host.endsWith("." + d)) return true;
-        return false;
+        return Minecraft.getInstance().getCurrentServer() != null;
     }
 
     static void onMessage(Store s, String raw) {
@@ -77,7 +74,7 @@ final class Hugo {
     private static void copy(String text) { Minecraft.getInstance().keyboardHandler.setClipboard(text); }
 
     static void draw(Ui u, Store s) {
-        if (!onServer()) { u.text("Nur auf Hugo SMP", 76, 90, 0xFFFF6961); return; }
+        if (!onServer()) { u.text("Nur auf Servern", 76, 90, 0xFFFF6961); return; }
         String[] tabs = {"Deal", "Geld", "Item", "Info", "Opt"};
         for (int i = 0; i < 5; i++) { int n = i; u.button(tabs[i], 2 + i * 30, 19, 28, 16, page == i ? 0xFF9B1C1C : 0xFF3A3A40, () -> page = n); }
         if (page == 0) {
